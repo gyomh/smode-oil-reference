@@ -460,6 +460,8 @@ rather than fixing the existing objects in place.
 
 ### PBR materials and procedural textures (R15, 30/10/2026)
 
+- **A `GeometryLayer` created by script has no renderer** (`layer.renderer` is None): nothing is drawn, no error. Give it one (for a mesh: `SurfaceGeometryRenderer`, `components.removeAt(1)` to keep the diffuse only) (01/12/2026).
+- **PBR plain channels carry an alpha**: `Uniform3dColorizer.color` in `albedo`, `metallic`, `roughness`, `normal`, `emissive`, `occlusion` has `.alpha` besides red / green / blue; the UI shows it as RRGGBBAA (01/12/2026).
 - `PBRSurfaceGeometryRenderer` (assigned directly to `layer.renderer`, one renderer object per layer: never share it):
   channels `albedo`, `metallic`, `roughness`, `normal`, `emissive`, `occlusion` (+ `metallicFactor`,
   `roughnessFactor`, `normalLevel`, `side`, `depthBuffer`), each an `OwnedPointer(Colorizer3d)`, by default a
@@ -1428,6 +1430,7 @@ Built from a Blender FBX (`Apply Transform`, `FBX_SCALE_ALL`: metres, Y up) for 
   `EmitParticlesGeometryModifier` on any 3D object (same `emissionParameters`, `fields`, `rules`, `fixedUpdateRate`, own `transport`).
   Its `operatorMode` (`GeometryOperatorMode`, an "Advanced" parameter in the UI): 0 replace, 1 append, 2 prepend; **replace swaps the
   incoming geometry for the emitted particles** (the generator's own trace vanishes), append keeps both.
+- **`GroupGeometryGenerator`** (variables read on an unattached instance, 30/11/2026): `generators` (`OwnedVector(GeometryV9Generator)`, empty at creation), `modifiers`, `merger`, `joiner`, `mergeOpacity`, `normalsBlend`, `texCoordsBlend`, `placement`, `inverse`, `distanceOffset`, `sourceElements`, `sourcePointers`. **Pitfall (same day)**: a group of 8 `ReferenceGeometryV9Generator` on imported meshes (each with Scale and Placement modifiers) followed by an `EmitParticlesGeometryModifier` on the group left SMODE compiling shaders without end, still going after the project was closed and reopened: SMODE had to be quit. Which part is the cause was not isolated.
 - Limits: `rate` x `lifeTime` has to stay under `maximumCount` (1e6): a `rate` of 1e10 gave `particlesCount` 0. Renderers: `SpritePointsGeometryRenderer`,
   `SimplePointsGeometryRenderer` (`size` in px, the lightest), `ThickLinesGeometryRenderer`. `MotionLinesGeometryModifier`
   (`steps`, `limitLength`, `maximumLength`) draws the PAST PATH of each moving particle; `ConnectPointsGeometryModifier` is a proximity

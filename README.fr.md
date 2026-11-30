@@ -1203,6 +1203,7 @@ Construit depuis un FBX Blender (`Apply Transform`, `FBX_SCALE_ALL` : mètres, Y
   `EmitParticlesGeometryModifier` sur n'importe quel objet 3D (mêmes `emissionParameters`, `fields`, `rules`, `fixedUpdateRate`, `transport` propre).
   Son `operatorMode` (`GeometryOperatorMode`, paramètre « Advanced » de l'interface) : 0 replace, 1 append, 2 prepend ; **replace remplace la
   géométrie entrante par les particules émises** (la trace du générateur disparaît), append garde les deux.
+- **`GroupGeometryGenerator`** (variables lues sur une instance non attachée, 30/11/2026) : `generators` (`OwnedVector(GeometryV9Generator)`, vide à la création), `modifiers`, `merger`, `joiner`, `mergeOpacity`, `normalsBlend`, `texCoordsBlend`, `placement`, `inverse`, `distanceOffset`, `sourceElements`, `sourcePointers`. **Piège (même jour)** : un groupe de 8 `ReferenceGeometryV9Generator` sur des maillages importés (chacun avec modifiers Scale et Placement), suivi d'un `EmitParticlesGeometryModifier` sur le groupe, a laissé SMODE compiler des shaders sans fin, encore après fermeture et réouverture du projet : il a fallu quitter SMODE. La part responsable n'a pas été isolée.
 - Limites : `rate` x `lifeTime` doit rester sous `maximumCount` (1e6) : un `rate` de 1e10 a donné `particlesCount` 0. Rendus : `SpritePointsGeometryRenderer`,
   `SimplePointsGeometryRenderer` (`size` en px, le plus léger), `ThickLinesGeometryRenderer`. `MotionLinesGeometryModifier`
   (`steps`, `limitLength`, `maximumLength`) dessine le TRAJET PASSÉ de chaque particule en mouvement ; `ConnectPointsGeometryModifier` est un graphe de
@@ -1407,6 +1408,8 @@ SMODE dessine un calque 3D avec plusieurs renderers quand son `renderer` est un 
 `renderers` (affiché dans l'arbre de SMODE comme enfants du calque, par exemple « Diffuse » puis « Simple Points » sur un tore :
 la surface plus ses sommets en points).
 
+- **Un `GeometryLayer` créé par script n'a pas de rendu** (`layer.renderer` vaut None) : rien n'est dessiné, sans erreur. Lui en donner un (pour un maillage : `SurfaceGeometryRenderer`, `components.removeAt(1)` pour ne garder que le diffus) (01/12/2026).
+- **Les canaux unis du PBR ont un alpha** : `Uniform3dColorizer.color` dans `albedo`, `metallic`, `roughness`, `normal`, `emissive`, `occlusion` a `.alpha` en plus de rouge / vert / bleu ; l'interface l'affiche en RRGGBBAA (01/12/2026).
 - `renderers` accepte n'importe quel renderer de géométrie : `SurfaceGeometryRenderer`, `PBRSurfaceGeometryRenderer`, les
   renderers de points / lignes, une `ReferenceGeometryLayerUser` (un matériau d'une Material Bank), et même un autre groupe.
 - Le groupe a ses propres `opacity`, `activation` et `label`, pas de `blendingMode` (chaque renderer intérieur garde le sien).
