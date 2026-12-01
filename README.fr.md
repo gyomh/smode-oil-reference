@@ -792,6 +792,10 @@ enums qui exigent `.set()`.
   `.stroke.color`, `PointLight.diffuse.color`, et la couleur unie d'un rendu 3D : `map.color` de `components[0]` pour
   `SurfaceGeometryRenderer`, `map.color` du rendu lui-même pour `ThickLinesGeometryRenderer`, `TubeLinesGeometryRenderer`,
   `SimplePointsGeometryRenderer`, `BallPointsGeometryRenderer` (leur `map` est un `UniformTextureGenerator` à la création).
+- **Un dégradé pour plusieurs couleurs (R15, 01/12/2026)** : un même `Parameter(Percentage)` peut porter plusieurs
+  `ParameterLinkTarget`, chacun sur sa `HsvColor` avec son `FunctionLinkModifier` et sa `KeyframeFunction` (utilisé avec 2
+  et avec 28 couleurs) : bouger ou animer le Parameter les change toutes. Ne relier que la première variable d'un réglage
+  laisse les autres immobiles.
 
 ## Timeline (TimelineCue)
 

@@ -955,6 +955,9 @@ script.project.masterScene.layers.append(scene)   # last append
   `.stroke.color`, `PointLight.diffuse.color`, and the plain colour of a 3D renderer: `map.color` of `components[0]` for
   `SurfaceGeometryRenderer`, the renderer's own `map.color` for `ThickLinesGeometryRenderer`, `TubeLinesGeometryRenderer`,
   `SimplePointsGeometryRenderer`, `BallPointsGeometryRenderer` (their `map` is a `UniformTextureGenerator` when created).
+- **One gradient for several colours (R15, 01/12/2026)**: one `Parameter(Percentage)` may hold several `ParameterLinkTarget`s,
+  each on its own `HsvColor` with its own `FunctionLinkModifier` and `KeyframeFunction` (used with 2 and with 28 colours):
+  moving or animating the Parameter changes them all. Linking only the first variable of a setting leaves the others still.
 
 ## Timeline (TimelineCue)
 
