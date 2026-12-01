@@ -2805,6 +2805,16 @@ le fichier (`IconFleche`, nom d'un objet) dit laquelle contient le travail voulu
   intensité, alpha non prémultiplié). Un shader ISF qui lit cette Compo et ne garde que `.rgb` ne montre aucun fondu
   avant que l'opacité atteigne 0 : multiplier par l'alpha (`c.rgb * c.a`) pour la poser sur du noir.
 
+## Une caméra qui suit un objet par des liens (R15, 01/12/2026)
+
+- Trois `Link` (`ParameterLinkSource` -> `ParameterLinkTarget`) du `placement.position.x / y / z` d'un objet vers
+  `camera.placement.target.x / y / z` (`TargetOrientationDistance3dPlacement`) : la caméra vise l'objet quelle que soit
+  la façon dont il bouge, sans script. Recopier la valeur une fois à la création du lien. Un objet dans des groupes 3D
+  déplacés n'a aucune variable donnant sa place dans la Compo (relier plutôt le groupe lui-même).
+- Le `placement.orientation.z` (`Angle`) de la caméra est son roulis.
+- Un cadre au bord identique en pixels sur les quatre côtés, avec un `PlacementTextureMask` inversé : `scaleFactor` du
+  masque non lié, width = 1 - 2e / L et height = 1 - 2e / H.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont

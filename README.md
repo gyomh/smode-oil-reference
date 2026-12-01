@@ -3030,6 +3030,16 @@ After a crash, Smode may **reopen an old save**: the automatic saves are in
   alpha). An ISF shader reading that Compo and keeping `.rgb` only shows no fade until the opacity reaches 0: multiply
   by the alpha (`c.rgb * c.a`) to lay it over black.
 
+## A camera following an object by Links (R15, 01/12/2026)
+
+- Three `Link`s (`ParameterLinkSource` -> `ParameterLinkTarget`) from an object's `placement.position.x / y / z` to
+  `camera.placement.target.x / y / z` (`TargetOrientationDistance3dPlacement`): the camera looks at the object however
+  it moves, no script. Copy the value once when the link is made. An object inside moved 3D groups has no variable
+  giving its place in the Compo (link the group itself instead).
+- The camera's `placement.orientation.z` (`Angle`) is its roll.
+- A frame with the same edge in pixels on its four sides, from an inverted `PlacementTextureMask`: set the mask's
+  `scaleFactor` unlinked, width = 1 - 2e / W and height = 1 - 2e / H.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge
