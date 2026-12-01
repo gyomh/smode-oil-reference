@@ -2987,6 +2987,26 @@ An eleventh crash (R15, 22/11/2026), in a plugin Script:
    identity: `any(tools[i] is bank ...)`, ids of `bank.parameters`); otherwise forget them without touching them. Never
    take back an object that other code is removing (rename it when it leaves).
 
+A twelfth crash (R15, 01/12/2026), twice, in a plugin Script:
+12. A particle Script kept its `ParticlesGeometryGenerator` (and a field's transport) in a `lambda` run a few frames
+    later (to start the player). SMODE had destroyed them meanwhile (a Compo plugged again into a plugin's input, rebuilt
+    twice in a row) → `ACCESS_VIOLATION` in `Python.dll` ~0.2 s after the build. Rule, deferred calls included: keep
+    names, ids or frame numbers, never an Oil object; find it again from the tree when the call runs.
+
+**Find the Python line of a crash.** SMODE's log only says `ACCESS_VIOLATION` in `Python.dll`. Arm Python's
+`faulthandler` once per SMODE session (here through the MCP bridge), then reproduce:
+```python
+import faulthandler, sys
+sys._fault_file = open(r"C:/temp/smode_fault.txt", "w")   # must stay open
+faulthandler.enable(file=sys._fault_file, all_threads=True)
+```
+At the crash the file gets every thread's Python stack: the block `Current thread` gives the file and line (checked
+on the crash above).
+
+**A player started while nothing shows its Compo** (R15, 01/12/2026): a particle system inside a `SharedElement` that
+nothing references yet (an empty deck of a video mixer) can keep its player `ready` after `play.trig()`. Trigger again
+until `transport.playing` is seen true, and give the player `parameters.launchMode.set(1)`.
+
 After a crash, Smode may **reopen an old save**: the automatic saves are in
 `Documents\Smode Files\<project>.project\.versions` (every 5 min); a text search in the file
 (`IconFleche`, the name of an object) tells which one holds the wanted work.

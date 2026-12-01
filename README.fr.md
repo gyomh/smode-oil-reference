@@ -2759,6 +2759,28 @@ Un onzième crash (R15, 22/11/2026), dans un Script de plugin :
    utiliser, qu'ils sont encore là (par identité : `any(tools[i] is bank ...)`, ids des `bank.parameters`) ; sinon les
    oublier sans les toucher. Ne jamais reprendre un objet qu'un autre code est en train de retirer (le renommer au départ).
 
+Un douzième crash (R15, 01/12/2026), deux fois, dans le Script d'un plugin :
+12. Un Script de particules gardait son `ParticlesGeometryGenerator` (et le transport d'un champ) dans une `lambda`
+    exécutée quelques images plus tard (pour démarrer le lecteur). SMODE les avait détruits entre-temps (une Compo
+    rebranchée sur l'entrée d'un plugin, reconstruite deux fois de suite) → `ACCESS_VIOLATION` dans `Python.dll`
+    ~0,2 s après la construction. Règle, appels différés compris : garder des noms, des ids ou des numéros d'image,
+    jamais un objet Oil ; le retrouver dans l'arbre au moment de l'appel.
+
+**Trouver la ligne Python d'un crash.** Le journal de SMODE dit seulement `ACCESS_VIOLATION` dans `Python.dll`. Armer
+le `faulthandler` de Python une fois par session de SMODE (ici par le pont MCP), puis reproduire :
+```python
+import faulthandler, sys
+sys._fault_file = open(r"C:/temp/smode_fault.txt", "w")   # doit rester ouvert
+faulthandler.enable(file=sys._fault_file, all_threads=True)
+```
+Au crash, le fichier reçoit la pile Python de chaque thread : le bloc `Current thread` donne le fichier et la ligne
+(vérifié sur le crash ci-dessus).
+
+**Un lecteur lancé alors que rien ne montre sa Compo** (R15, 01/12/2026) : un système de particules dans un
+`SharedElement` que rien ne référence encore (deck vide d'un mixeur vidéo) peut garder son lecteur `ready` après
+`play.trig()`. Redéclencher jusqu'à voir `transport.playing` vrai, et donner au lecteur
+`parameters.launchMode.set(1)`.
+
 Après un plantage, Smode peut **rouvrir une vieille sauvegarde** : les sauvegardes automatiques sont dans
 `Documents\Smode Files\<projet>.project\.versions` (toutes les 5 min) ; une recherche de texte dans
 le fichier (`IconFleche`, nom d'un objet) dit laquelle contient le travail voulu.
