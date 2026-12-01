@@ -3011,6 +3011,25 @@ After a crash, Smode may **reopen an old save**: the automatic saves are in
 `Documents\Smode Files\<project>.project\.versions` (every 5 min); a text search in the file
 (`IconFleche`, the name of an object) tells which one holds the wanted work.
 
+## A masked Uniform built by script: frame and disc (01/12/2026)
+
+- **Size of a generator**: `gen.resolution` is an `InheritableImageResolution`. A new one has `preset` 41 (inherited).
+  For a size of its own: `res.preset.set(40)`, `res.linked.set(False)`, then `res.width` / `res.height`. A
+  `UniformTextureGenerator` of 351 x 351 in a TextureLayer (scale factor 1) is drawn 351 x 351 pixels in its Compo.
+- **Frame (outline of a square)**: `MaskTextureModifier` in `gen.modifiers`, holding a `PlacementTextureMask` with
+  `inverse` True. Its `placement.scale` is already a `ScaleFactorPlacement2dScale`: a factor f leaves an edge of
+  (1 - f) / 2 of the side on each side. `masks` of a new `MaskTextureModifier` is empty.
+- **Disc**: a `ShapeTextureMask`; its `shape` is already a `CircleShapeGenerator` with a `SizePlacement2dScale`
+  (`shape.placement.scale.size`, 1.0 x 1.0 = the whole generator). At 1.0 the disc is cut by the sides and does not
+  look like a true circle: use 0.95. SMODE resets that new shape to 500 px a frame or two after it enters the project
+  (10.0 = 1000 % in a Solid of 50 px): write the size again 2 and 8 frames later. Once written there, changing the
+  Solid's resolution keeps the percentage.
+- A new Compo's rasterizer resolution is inherited too (`preset` 41).
+- All of this can be built and read back on a detached TextureLayer (never added to the project).
+- **A layer's opacity in a see-through Compo changes only its alpha** (the colours stay at full strength, straight
+  alpha). An ISF shader reading that Compo and keeping `.rgb` only shows no fade until the opacity reaches 0: multiply
+  by the alpha (`c.rgb * c.a`) to lay it over black.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge

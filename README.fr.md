@@ -2785,6 +2785,26 @@ Après un plantage, Smode peut **rouvrir une vieille sauvegarde** : les sauvegar
 `Documents\Smode Files\<projet>.project\.versions` (toutes les 5 min) ; une recherche de texte dans
 le fichier (`IconFleche`, nom d'un objet) dit laquelle contient le travail voulu.
 
+## Un Uniform masqué construit par script : cadre et disque (01/12/2026)
+
+- **Taille d'un générateur** : `gen.resolution` est une `InheritableImageResolution`. Neuve, son `preset` vaut 41
+  (héritée). Pour une taille propre : `res.preset.set(40)`, `res.linked.set(False)`, puis `res.width` / `res.height`.
+  Un `UniformTextureGenerator` de 351 x 351 dans un TextureLayer (facteur d'échelle 1) est dessiné en 351 x 351 pixels
+  dans sa Compo.
+- **Cadre (contour d'un carré)** : un `MaskTextureModifier` dans `gen.modifiers`, avec un `PlacementTextureMask` dont
+  `inverse` vaut True. Son `placement.scale` est déjà un `ScaleFactorPlacement2dScale` : un facteur f laisse un bord de
+  (1 - f) / 2 du côté de chaque côté. Les `masks` d'un `MaskTextureModifier` neuf sont vides.
+- **Disque** : un `ShapeTextureMask` ; sa `shape` est déjà un `CircleShapeGenerator` avec un `SizePlacement2dScale`
+  (`shape.placement.scale.size`, 1.0 x 1.0 = tout le générateur). À 1.0 le disque est coupé par les bords et ne fait pas
+  un vrai cercle : mettre 0.95. SMODE remet cette forme neuve à 500 px une image ou deux après son entrée dans le projet
+  (10.0 = 1000 % dans un Solid de 50 px) : réécrire la taille 2 et 8 images plus tard. Une fois écrite là, changer la
+  résolution du Solid garde le pourcentage.
+- La résolution du rasterizer d'une Compo neuve est héritée aussi (`preset` 41).
+- Tout cela se construit et se relit sur un TextureLayer détaché (jamais ajouté au projet).
+- **L'opacité d'un calque dans une Compo transparente ne change que son alpha** (les couleurs restent à pleine
+  intensité, alpha non prémultiplié). Un shader ISF qui lit cette Compo et ne garde que `.rgb` ne montre aucun fondu
+  avant que l'opacité atteigne 0 : multiplier par l'alpha (`c.rgb * c.a`) pour la poser sur du noir.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont
