@@ -2815,6 +2815,20 @@ le fichier (`IconFleche`, nom d'un objet) dit laquelle contient le travail voulu
 - Un cadre au bord identique en pixels sur les quatre côtés, avec un `PlacementTextureMask` inversé : `scaleFactor` du
   masque non lié, width = 1 - 2e / L et height = 1 - 2e / H.
 
+## Modifier Transform 2D, et chemins dans un matériau (R15, 01/12/2026)
+
+- Un `Transform2dTextureModifier` neuf a ses `wrapModes` sur `repeat` (`wrapModes.link` = all, `top` / `bottom` /
+  `left` / `right`, `FrameWrapMode` : 0 transparent, 1 black, 2 white, 3 repeat, 4 mirroredRepeat, 5 edge,
+  6 blurredEdge). Sur une texture uniforme, la déplacer, la réduire ou la tourner ne change alors rien de visible :
+  mettre transparent.
+- Son `frame.scale.scaleFactor` à exactement 0 montre l'image à sa taille entière : écrire 0.0001 à la place.
+- Valeurs dans un renderer de matériau, atteignables par un lien (OSC ou autre) : couleur d'un canal PBR
+  `<canal>.color` (`Uniform3dColorizer`), un générateur par UV `<canal>.layer.<réglage>`, en triplanar
+  `<canal>.texture.textures.texture.<réglage>`, ses modifiers `...modifiers.<i>.<réglage>`, `autoIlluminate`,
+  `normalLevel` ; renderer Surface `components.0.map.color`, `components.<i>.level`. Un objet montrant un matériau de
+  banque a un `ReferenceGeometryLayerUser` : passer par `referencer.address.target`.
+- Un masque de forme : `masks.<i>.shape.placement.position.x`, `...scale.size.width`, `...rotation`.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont

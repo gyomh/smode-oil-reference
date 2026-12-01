@@ -3040,6 +3040,19 @@ After a crash, Smode may **reopen an old save**: the automatic saves are in
 - A frame with the same edge in pixels on its four sides, from an inverted `PlacementTextureMask`: set the mask's
   `scaleFactor` unlinked, width = 1 - 2e / W and height = 1 - 2e / H.
 
+## Transform 2D modifier, and paths inside a material (R15, 01/12/2026)
+
+- A new `Transform2dTextureModifier` has `wrapModes` on `repeat` (`wrapModes.link` = all, `top` / `bottom` / `left` /
+  `right`, `FrameWrapMode`: 0 transparent, 1 black, 2 white, 3 repeat, 4 mirroredRepeat, 5 edge, 6 blurredEdge). On a
+  uniform texture, moving, shrinking or turning it then changes nothing that can be seen: set transparent.
+- Its `frame.scale.scaleFactor` at exactly 0 shows the image at full size: write 0.0001 instead.
+- Values inside a material renderer, reachable by a link (OSC or other): PBR channel colour `<channel>.color`
+  (`Uniform3dColorizer`), a generator by UV `<channel>.layer.<setting>`, by triplanar
+  `<channel>.texture.textures.texture.<setting>`, its modifiers `...modifiers.<i>.<setting>`, `autoIlluminate`,
+  `normalLevel`; Surface renderer `components.0.map.color`, `components.<i>.level`. An object showing a bank material
+  has a `ReferenceGeometryLayerUser`: go through `referencer.address.target`.
+- A shape mask: `masks.<i>.shape.placement.position.x`, `...scale.size.width`, `...rotation`.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge
