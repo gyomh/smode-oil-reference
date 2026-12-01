@@ -1660,6 +1660,13 @@ particles in front of the mesh show, those behind are hidden).
 Verified while building a real-time datamosh: one `IsfFileTextureModifier` receives two clips and their vector videos, at 60 FPS.
 
 **Variables of an ISF modifier**
+- **Name of an input with a camelCase `LABEL` (R15, 01/12/2026)**: only a capital first letter is added (`sizeMin` reads `SizeMin`,
+  `fullChance` reads `FullChance`). Code that looks an input up by the shader's own name finds nothing and fails silently: compare with
+  the first letter lowered.
+- **A trigger sent from outside as a `bool` (R15, 01/12/2026)**: an `event` input is not needed. A program flips a `bool` input (by an OSC
+  link) at each hit; the shader keeps the previous value in a small `PERSISTENT` `FLOAT` buffer and acts when it differs.
+- **Pieces piling up that stay alive on a video (R15, 01/12/2026)**: a full-size `PERSISTENT` `FLOAT` buffer keeps, for each pixel, the
+  source coordinates it shows (not its colour); new rectangles write over it, and the last pass samples `inputImage` there.
 - `mod.dynamicVariables` gives the inputs; the useful name is `d.getFriendlyName()`, the shader's `LABEL` with capitalised words (`Pulses Per Measure`).
   `{d.getFriendlyName(): d for d in mod.dynamicVariables}` gives access by name.
 - **An image input is an `OwnedPointer(TextureGenerator)`**: `dv["Clip B"].set(video)` accepts a `VideoFileTextureGenerator` created by script.

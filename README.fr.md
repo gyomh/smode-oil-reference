@@ -1450,6 +1450,15 @@ au-dessus du maillage, la profondeur est juste (les particules devant le maillag
 Vérifié en construisant un datamosh temps réel : un `IsfFileTextureModifier` reçoit deux clips et leurs vidéos de vecteurs, à 60 FPS.
 
 **Variables d'un modifier ISF**
+- **Nom d'une entrée au `LABEL` en camelCase (R15, 01/12/2026)** : seule une majuscule est ajoutée au début (`sizeMin` se lit `SizeMin`,
+  `fullChance` se lit `FullChance`). Un code qui cherche l'entrée par le nom du shader ne trouve rien et échoue en silence : comparer avec
+  la première lettre en minuscule.
+- **Un déclencheur envoyé de l'extérieur en `bool` (R15, 01/12/2026)** : pas besoin d'une entrée `event`. Un programme bascule une entrée
+  `bool` (par un lien OSC) à chaque frappe ; le shader garde la valeur précédente dans un petit buffer `PERSISTENT` `FLOAT` et agit
+  quand elle diffère.
+- **Des morceaux qui s'empilent et restent animés sur une vidéo (R15, 01/12/2026)** : un buffer `PERSISTENT` `FLOAT` pleine taille garde,
+  pour chaque pixel, les coordonnées source qu'il montre (pas sa couleur) ; les nouveaux rectangles écrivent par-dessus, et la dernière
+  passe lit `inputImage` à cet endroit.
 - `mod.dynamicVariables` donne les entrées ; le nom utile est `d.getFriendlyName()`, soit le `LABEL` du shader avec des majuscules aux mots
   (`Pulses Per Measure`). `{d.getFriendlyName(): d for d in mod.dynamicVariables}` donne un accès par nom.
 - **Une entrée image est un `OwnedPointer(TextureGenerator)`** : `dv["Clip B"].set(video)` accepte un `VideoFileTextureGenerator` créé par script.
