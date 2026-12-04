@@ -1702,6 +1702,9 @@ Verified while building a real-time datamosh: one `IsfFileTextureModifier` recei
 - **ISF shader as a generator (R15, 2026-12-04)**: `Oil.createObject("IsfFileTextureGenerator")`, `gen.file.path.set(...)`, put in `TextureLayer.generator`.
   Its inherited resolution takes the compo's; its inputs are in `gen.dynamicVariables`, as for the modifier (they appear a few frames later), and can be
   driven by an OSC link. No `inputImage` input; `TIMEDELTA` and a 1 x 1 `PERSISTENT` `FLOAT` buffer give a scroll that does not jump when the speed changes.
+- **A deferred write on a generator that was cloned can crash SMODE (R15, 2026-12-04)**: a script kept a new `IsfFileTextureGenerator` in a closure, to set its
+  inputs a few frames later; meanwhile its content was cloned into a `SharedElement` and the original replaced. Access violation in `Python.dll`
+  (cause inferred from the timing, not isolated; no crash after the fix). Keep no Oil object between frames: find it again from its element each time.
 
 **ISF modifier: time, state, compile traps (R15, 12-13/11/2026, TV glitch shader)**
 - **`TIME` stays at 0 in an `IsfFileTextureModifier`**: anything driven by `TIME` (rolling bar, wobble, glitch rhythm) stays frozen, with no error.

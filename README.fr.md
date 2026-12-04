@@ -1494,6 +1494,9 @@ Vérifié en construisant un datamosh temps réel : un `IsfFileTextureModifier` 
 - **Shader ISF comme générateur (R15, 04/12/2026)** : `Oil.createObject("IsfFileTextureGenerator")`, `gen.file.path.set(...)`, posé dans `TextureLayer.generator`.
   Sa résolution héritée prend celle de la compo ; ses entrées sont dans `gen.dynamicVariables`, comme pour le modifier (apparaissent quelques frames après),
   et se pilotent par lien OSC. Sans entrée `inputImage` ; `TIMEDELTA` et un buffer `PERSISTENT` `FLOAT` de 1 x 1 donnent un défilement qui ne saute pas quand la vitesse change.
+- **Une écriture différée sur un générateur cloné peut planter SMODE (R15, 04/12/2026)** : un script gardait un `IsfFileTextureGenerator` neuf dans une fermeture, pour écrire
+  ses entrées quelques frames après ; entre-temps son contenu était cloné dans un `SharedElement` et l'original remplacé. Violation d'accès dans `Python.dll`
+  (cause déduite de la chronologie, non isolée ; plus de plantage après correction). Ne garder aucun objet Oil d'une frame à l'autre : le retrouver par son élément à chaque fois.
 
 **Une texture de données doit avoir un gamma de 1**
 - Une vidéo qui contient des données (vecteurs, masques codés) est décodée comme une image : le 128 neutre devient environ 0,22 et le shader voit un déplacement
