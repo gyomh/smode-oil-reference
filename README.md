@@ -1692,6 +1692,13 @@ Verified while building a real-time datamosh: one `IsfFileTextureModifier` recei
   new input shows up in `dynamicVariables` (at its `DEFAULT` value) and the others keep their values.
 - `TIMEDELTA`, `FRAMEINDEX`, `IMG_SIZE`, multiple passes and `PERSISTENT` work. The engine runs faster than the clip (60 Hz against 25 fps): to process each clip frame once,
   detect the change in a pass rather than rely on `FRAMEINDEX`.
+- **A GLSL `struct` in an ISF shader does not work (R15, 2026-12-04)**: the shader compiles outside SMODE, but SMODE shows a still picture of nested light
+  rectangles instead, whatever the input, while `liveStatus` stays `success`. Replace the struct with global variables. So read that picture as a compile
+  error. `file.path.set(...)` to a file with another name reloads at once, handy to isolate the faulty line.
+- Intermediate passes without `PERSISTENT`, `FLOAT`, of a fixed size (922 x 576): work. The same ones with `PERSISTENT`, in a chain that must be read within
+  the same frame (phase tied to `FRAMEINDEX`), gave wrong colours: use `PERSISTENT` only for memory from one frame to the next.
+- A large `PERSISTENT` buffer of 3840 x 2160 used as an atlas (36 pictures of 640 x 360 written in turn, kept by copying the buffer onto itself) works:
+  three in a row plus a four-pass shader, the project stayed at 60 FPS (RTX 4090 laptop).
 
 **ISF modifier: time, state, compile traps (R15, 12-13/11/2026, TV glitch shader)**
 - **`TIME` stays at 0 in an `IsfFileTextureModifier`**: anything driven by `TIME` (rolling bar, wobble, glitch rhythm) stays frozen, with no error.

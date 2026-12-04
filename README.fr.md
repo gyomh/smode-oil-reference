@@ -1484,6 +1484,13 @@ Vérifié en construisant un datamosh temps réel : un `IsfFileTextureModifier` 
   nouvelle entrée apparaît dans `dynamicVariables` (avec sa valeur `DEFAULT`) et les autres gardent leurs valeurs.
 - `TIMEDELTA`, `FRAMEINDEX`, `IMG_SIZE`, passes multiples et `PERSISTENT` fonctionnent. Le moteur tourne plus vite que le clip (60 Hz contre 25 fps) : pour traiter
   chaque image du clip une seule fois, détecter le changement dans une passe plutôt que compter sur `FRAMEINDEX`.
+- **Un `struct` GLSL dans un shader ISF ne passe pas (R15, 04/12/2026)** : le shader compile hors de SMODE, mais SMODE affiche à la place une image fixe de
+  rectangles clairs emboîtés, indépendante de l'entrée, alors que `liveStatus` reste `success`. Remplacer la structure par des variables globales.
+  Cette image est donc à lire comme une erreur de compilation. `file.path.set(...)` vers un fichier d'un autre nom recharge aussitôt, pratique pour isoler la ligne fautive.
+- Passes intermédiaires sans `PERSISTENT`, `FLOAT`, de taille fixe (922 x 576) : fonctionnent. Les mêmes avec `PERSISTENT`, dans une chaîne qui doit être lue dans la
+  même image (phase liée à `FRAMEINDEX`), donnaient des couleurs fausses : ne mettre `PERSISTENT` que pour la mémoire d'une image à l'autre.
+- Un grand buffer `PERSISTENT` de 3840 x 2160 servant de mosaïque (36 images de 640 x 360 écrites à tour de rôle, relues par recopie du buffer sur lui-même) fonctionne :
+  trois à la suite plus un shader à quatre passes, projet resté à 60 FPS (RTX 4090 portable).
 
 **Une texture de données doit avoir un gamma de 1**
 - Une vidéo qui contient des données (vecteurs, masques codés) est décodée comme une image : le 128 neutre devient environ 0,22 et le shader voit un déplacement
