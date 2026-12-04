@@ -1491,6 +1491,9 @@ Vérifié en construisant un datamosh temps réel : un `IsfFileTextureModifier` 
   même image (phase liée à `FRAMEINDEX`), donnaient des couleurs fausses : ne mettre `PERSISTENT` que pour la mémoire d'une image à l'autre.
 - Un grand buffer `PERSISTENT` de 3840 x 2160 servant de mosaïque (36 images de 640 x 360 écrites à tour de rôle, relues par recopie du buffer sur lui-même) fonctionne :
   trois à la suite plus un shader à quatre passes, projet resté à 60 FPS (RTX 4090 portable).
+- **Shader ISF comme générateur (R15, 04/12/2026)** : `Oil.createObject("IsfFileTextureGenerator")`, `gen.file.path.set(...)`, posé dans `TextureLayer.generator`.
+  Sa résolution héritée prend celle de la compo ; ses entrées sont dans `gen.dynamicVariables`, comme pour le modifier (apparaissent quelques frames après),
+  et se pilotent par lien OSC. Sans entrée `inputImage` ; `TIMEDELTA` et un buffer `PERSISTENT` `FLOAT` de 1 x 1 donnent un défilement qui ne saute pas quand la vitesse change.
 
 **Une texture de données doit avoir un gamma de 1**
 - Une vidéo qui contient des données (vecteurs, masques codés) est décodée comme une image : le 128 neutre devient environ 0,22 et le shader voit un déplacement

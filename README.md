@@ -1699,6 +1699,9 @@ Verified while building a real-time datamosh: one `IsfFileTextureModifier` recei
   the same frame (phase tied to `FRAMEINDEX`), gave wrong colours: use `PERSISTENT` only for memory from one frame to the next.
 - A large `PERSISTENT` buffer of 3840 x 2160 used as an atlas (36 pictures of 640 x 360 written in turn, kept by copying the buffer onto itself) works:
   three in a row plus a four-pass shader, the project stayed at 60 FPS (RTX 4090 laptop).
+- **ISF shader as a generator (R15, 2026-12-04)**: `Oil.createObject("IsfFileTextureGenerator")`, `gen.file.path.set(...)`, put in `TextureLayer.generator`.
+  Its inherited resolution takes the compo's; its inputs are in `gen.dynamicVariables`, as for the modifier (they appear a few frames later), and can be
+  driven by an OSC link. No `inputImage` input; `TIMEDELTA` and a 1 x 1 `PERSISTENT` `FLOAT` buffer give a scroll that does not jump when the speed changes.
 
 **ISF modifier: time, state, compile traps (R15, 12-13/11/2026, TV glitch shader)**
 - **`TIME` stays at 0 in an `IsfFileTextureModifier`**: anything driven by `TIME` (rolling bar, wobble, glitch rhythm) stays frozen, with no error.
