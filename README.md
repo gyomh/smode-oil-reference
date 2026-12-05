@@ -3076,6 +3076,30 @@ After a crash, Smode may **reopen an old save**: the automatic saves are in
   has a `ReferenceGeometryLayerUser`: go through `referencer.address.target`.
 - A shape mask: `masks.<i>.shape.placement.position.x`, `...scale.size.width`, `...rotation`.
 
+## Image inputs of an ISF shader: what renders and what does not (R15, 05/12/2026)
+
+Measured on an `IsfFileTextureGenerator` with one `image` input, writing its `dynamicVariables` pointer by script, then reading
+the log and capturing the Spout output after each change.
+
+| Written in the image input | Result |
+|---|---|
+| `ImageFileTextureGenerator`, `UniformTextureGenerator` | renders |
+| a `Compo` holding **its own** layer with an ISF generator | renders and animates |
+| `ReferenceTextureGenerator` to a shared ISF generator | black, `Error: Class without shader source: UniformTextureGenerator` on every frame |
+| a bare `IsfFileTextureGenerator` | no error, but the output shows the input generator: the outer shader's settings do nothing |
+| a `Compo` holding a `ReferenceTextureGenerator` to that shared generator | no error, the input reads black |
+| nothing (`pointer.reset()`) | `Missing type inline for variable ...` once, the shader draws nothing |
+
+- **`liveStatus` stays `success` in all these cases**: only the log (`%APPDATA%\Smode Compose\logs`) says what is wrong.
+- **No error is not a success**: check the picture, and that changing a setting changes it.
+- To feed a shader with a picture made by other layers, an **ISF modifier** (`inputImage`) placed on that layer is the usual way.
+- `generator.file.reload` is a `Trigger`: call `.trig()` (it is not callable).
+- `dynamicVariables` may hold a transport entry (`StandalonePlayableCueTransport`) without `friendlyName` nor `get()`: use
+  `getFriendlyName()` and guard `get()`.
+- On a `TextureLayer`, `layer.modifiers` and `layer.generator.modifiers` are **the same vector**: walking both lists
+  every modifier twice.
+- `getUniqueIdentifier()` raises a `TypeError` from Python (no conversion for `juce::Uuid`): compare objects with `is`.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge

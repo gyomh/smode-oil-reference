@@ -2855,6 +2855,32 @@ le fichier (`IconFleche`, nom d'un objet) dit laquelle contient le travail voulu
   banque a un `ReferenceGeometryLayerUser` : passer par `referencer.address.target`.
 - Un masque de forme : `masks.<i>.shape.placement.position.x`, `...scale.size.width`, `...rotation`.
 
+## Entrées image d'un shader ISF : ce qui s'affiche et ce qui échoue (R15, 05/12/2026)
+
+Mesuré sur un `IsfFileTextureGenerator` à une entrée `image`, en écrivant par script le pointeur de `dynamicVariables`, puis en
+lisant le journal et en capturant la sortie Spout après chaque changement.
+
+| Écrit dans l'entrée image | Résultat |
+|---|---|
+| `ImageFileTextureGenerator`, `UniformTextureGenerator` | s'affiche |
+| une `Compo` contenant **son propre** calque avec un générateur ISF | s'affiche et s'anime |
+| `ReferenceTextureGenerator` vers un générateur ISF partagé | noir, `Error: Class without shader source: UniformTextureGenerator` à chaque image |
+| un `IsfFileTextureGenerator` posé directement | aucune erreur, mais la sortie montre le générateur d'entrée : les réglages du shader ne font rien |
+| une `Compo` contenant un `ReferenceTextureGenerator` vers ce générateur partagé | aucune erreur, l'entrée est lue noire |
+| rien (`pointer.reset()`) | `Missing type inline for variable ...` une fois, le shader ne dessine rien |
+
+- **`liveStatus` reste `success` dans tous ces cas** : seul le journal (`%APPDATA%\Smode Compose\logs`) dit ce qui ne va pas.
+- **L'absence d'erreur n'est pas une réussite** : vérifier l'image, et qu'un réglage changé la change.
+- Pour nourrir un shader avec une image faite par d'autres calques, la voie habituelle est un **modifier ISF** (`inputImage`) posé
+  sur ce calque.
+- `generator.file.reload` est un `Trigger` : appeler `.trig()` (il n'est pas appelable).
+- `dynamicVariables` peut contenir une entrée de transport (`StandalonePlayableCueTransport`) sans `friendlyName` ni `get()` :
+  utiliser `getFriendlyName()` et protéger `get()`.
+- Sur un `TextureLayer`, `layer.modifiers` et `layer.generator.modifiers` sont **le même vecteur** : parcourir les deux
+  liste chaque modifier deux fois.
+- `getUniqueIdentifier()` lève un `TypeError` depuis Python (pas de conversion pour `juce::Uuid`) : comparer les objets
+  avec `is`.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont
