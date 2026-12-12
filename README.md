@@ -3100,6 +3100,44 @@ the log and capturing the Spout output after each change.
   every modifier twice.
 - `getUniqueIdentifier()` raises a `TypeError` from Python (no conversion for `juce::Uuid`): compare objects with `is`.
 
+## Geometry modifiers and masks on a generator, standalone players of the noises (R15, 12/12/2026)
+
+Checked on throwaway objects (create, set, append), then on a live composition (all statuses in success, 60 FPS held).
+
+- **Where they live.** A `GeometryLayer`'s `generator.modifiers` (OwnedVector of geometry modifiers) holds them, on any generator
+  (`GridPointsGeometryGenerator`, `HelixGeometryGenerator`, a primitive...). Each has `activation`, `label`, `intensity` and `masks`
+  (`OwnedVector(GeometryMask)`). `ActivationState.set(False)` reads back as `2`. Putting an id in the label (`"Displace [abc123]"`)
+  is a cheap way to find a modifier again.
+- **Classes.** Oil lists no classes: the names below were found with `Oil.createObject(name)` in a `try/except`. The 33
+  `*GeometryModifier` found: Transform3d, Boxify, Demultiply, Displace, PositionNoise, Quantize, SetPosition, Spherify,
+  TransformTriangles (the "Distort" menu), Colorize, ColorizeFunction, ColorizeTextureLayer, Opacity, PointAttributes, Scale,
+  ScaleFunction, Rotate, Placement, UVTransform, UVCameraMapping, UVMapping, Repeat, Instantiate, Mirror, Group, RandomPoints,
+  EmitParticles, Compute, MotionLines, ExtrudeShape, SolidifyPath, Triangulate, ConnectPoints. Their plain settings come out of a
+  walk of `getVariableName` on a fresh object (a Displace: `intensity`, `normalsSmoothing`, `distance`; its map is a nested object).
+- **Connect Points on a points generator, in one layer.** A `ConnectPointsGeometryModifier` in a grid's `modifiers` (defaults:
+  `operatorMode` 0 = replace, `distance` 0..0.1, `maximumLinesCount` 1e6, `segments` 1) and, as the layer's renderer, a
+  `GroupGeometryLayerUser` holding a `SimplePointsGeometryRenderer` and a `ThickLinesGeometryRenderer`: the points and the lattice
+  show together. A grid's default is size 1, precision 10 (spacing 0.1, 11 points a side): a max distance of 0.12 joins the axis
+  neighbours, 0.15 the face diagonals (0.1414) too. `distance` is an `Interval(PositiveMeters)`: begin <= end, each bound clamped by
+  the other, so set the end first when raising both.
+- **Geometry masks.** 16 classes `*GeometryMask`: Random, Linear, Sphere, Cylinder, Box, Depth, Normal, Fresnel, Noise, Color,
+  TextureCoordinate (its `coordinate` choice makes the four menu entries Horizontal / Vertical / Angle / Radius Texture Coordinate),
+  Age, Group, Velocity, Function, TextureLayer. The menu's "Noise 2d" is not a class: it is a `TextureLayerGeometryMask` (`generator`: a
+  texture generator, `horizontal` / `vertical`: geometry masks) with a noise texture. All have `blendingMode`, `opacity`, `inverse`.
+  Append with `modifier.masks.append(mask)`.
+- **`NoiseGeometryMask`.** `noise` (a `ProcessedNoiseFunction`): `scale.x/y/z/linked` (1, 1, 1, True), `anchor.x/y/z` (0.5),
+  `seed.value` and `seed.incrementAtActivation`, `fractalize` 1, `octaves` 1, `frequencyMultiplier` 0.5, `absolute` False,
+  `brightness`, `contrast`, `gamma` 0. `noise.function` is a `PerlinNoiseFunction` object; assigning
+  `Oil.createObject("SimplexNoiseFunction")` swaps it (only these two classes found).
+- **The standalone player of a noise.** `NoiseGeometryMask`, `NoiseTextureGenerator`, `NoiseTextureMask` and
+  `WhiteNoiseTextureGenerator` have a `transport` (`StandalonePlayableCueTransport`: triggers `reset`, `play`, `pause`,
+  `finalize`, `previous`, `next`; `playing`, `state`, `position`, `length`; `player`, an `OwnedPointer(StandalonePlayer)`).
+  **Made by script, `player` is None and the noise stays still.** A hand-made one has a `StandalonePlayer` with
+  `parameters.launchMode` 1 (restart with activation), `speed` (`SpeedFactor`) 1.0, `looping` True, `playMode` 0. Give it one
+  (`pl = Oil.createObject("StandalonePlayer")`, `pl.parameters.launchMode.set(1)`, `transport.player = pl`) and trig `play` a few
+  frames later (a trig in the same frame is lost); `pause.trig()` pauses. The speed is a plain variable, so an OSC link can
+  drive it: from a modifier, `masks.<i>.transport.player.parameters.speed`.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge

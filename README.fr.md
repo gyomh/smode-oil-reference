@@ -2881,6 +2881,46 @@ lisant le journal et en capturant la sortie Spout après chaque changement.
 - `getUniqueIdentifier()` lève un `TypeError` depuis Python (pas de conversion pour `juce::Uuid`) : comparer les objets
   avec `is`.
 
+## Modifiers et masques de géométrie sur un générateur, players autonomes des bruits (R15, 12/12/2026)
+
+Vérifié sur des objets jetables (création, réglages, ajout), puis sur une composition vivante (tous les statuts en succès,
+60 FPS tenus).
+
+- **Où ils vivent.** Le `generator.modifiers` d'un `GeometryLayer` (OwnedVector de modifiers de géométrie) les contient, sur n'importe
+  quel générateur (`GridPointsGeometryGenerator`, `HelixGeometryGenerator`, une primitive...). Chacun a `activation`, `label`,
+  `intensity` et `masks` (`OwnedVector(GeometryMask)`). `ActivationState.set(False)` se relit `2`. Mettre un identifiant dans le
+  label (`"Displace [abc123]"`) est une façon simple de retrouver un modifier.
+- **Classes.** Oil ne liste aucune classe : les noms ci-dessous ont été trouvés avec `Oil.createObject(nom)` dans un `try/except`. Les 33
+  `*GeometryModifier` trouvés : Transform3d, Boxify, Demultiply, Displace, PositionNoise, Quantize, SetPosition, Spherify,
+  TransformTriangles (le menu « Distort »), Colorize, ColorizeFunction, ColorizeTextureLayer, Opacity, PointAttributes, Scale,
+  ScaleFunction, Rotate, Placement, UVTransform, UVCameraMapping, UVMapping, Repeat, Instantiate, Mirror, Group, RandomPoints,
+  EmitParticles, Compute, MotionLines, ExtrudeShape, SolidifyPath, Triangulate, ConnectPoints. Leurs réglages simples sortent d'un
+  parcours de `getVariableName` sur un objet neuf (un Displace : `intensity`, `normalsSmoothing`, `distance` ; sa map est un objet
+  imbriqué).
+- **Connect Points sur un générateur de points, dans un seul calque.** Un `ConnectPointsGeometryModifier` dans les `modifiers` d'une
+  grille (défauts : `operatorMode` 0 = remplacer, `distance` 0..0.1, `maximumLinesCount` 1e6, `segments` 1) et, comme renderer du
+  calque, un `GroupGeometryLayerUser` contenant un `SimplePointsGeometryRenderer` et un `ThickLinesGeometryRenderer` : les points et
+  le réseau s'affichent ensemble. Une grille par défaut fait taille 1, précision 10 (écart 0.1, 11 points par côté) : une distance
+  max de 0.12 relie les voisins sur les axes, 0.15 aussi les diagonales de face (0.1414). `distance` est un
+  `Interval(PositiveMeters)` : début <= fin, chaque borne bridée par l'autre, donc la fin d'abord quand on monte les deux.
+- **Masques de géométrie.** 16 classes `*GeometryMask` : Random, Linear, Sphere, Cylinder, Box, Depth, Normal, Fresnel, Noise, Color,
+  TextureCoordinate (son choix `coordinate` fait les quatre entrées du menu Horizontal / Vertical / Angle / Radius Texture
+  Coordinate), Age, Group, Velocity, Function, TextureLayer. Le « Noise 2d » du menu n'est pas une classe : c'est un
+  `TextureLayerGeometryMask` (`generator` : un générateur de texture, `horizontal` / `vertical` : des masques de géométrie) avec une
+  texture de bruit. Tous ont `blendingMode`, `opacity`, `inverse`. Ajout par `modifier.masks.append(masque)`.
+- **`NoiseGeometryMask`.** `noise` (un `ProcessedNoiseFunction`) : `scale.x/y/z/linked` (1, 1, 1, True), `anchor.x/y/z` (0.5),
+  `seed.value` et `seed.incrementAtActivation`, `fractalize` 1, `octaves` 1, `frequencyMultiplier` 0.5, `absolute` False,
+  `brightness`, `contrast`, `gamma` 0. `noise.function` est un objet `PerlinNoiseFunction` ; lui assigner
+  `Oil.createObject("SimplexNoiseFunction")` le remplace (seules ces deux classes trouvées).
+- **Le player autonome d'un bruit.** `NoiseGeometryMask`, `NoiseTextureGenerator`, `NoiseTextureMask` et
+  `WhiteNoiseTextureGenerator` ont un `transport` (`StandalonePlayableCueTransport` : triggers `reset`, `play`, `pause`,
+  `finalize`, `previous`, `next` ; `playing`, `state`, `position`, `length` ; `player`, un `OwnedPointer(StandalonePlayer)`).
+  **Fait par script, `player` vaut None et le bruit reste figé.** Un bruit fait à la main a un `StandalonePlayer` avec
+  `parameters.launchMode` 1 (redémarre à l'activation), `speed` (`SpeedFactor`) 1.0, `looping` True, `playMode` 0. Lui en donner un
+  (`pl = Oil.createObject("StandalonePlayer")`, `pl.parameters.launchMode.set(1)`, `transport.player = pl`) et envoyer `play` quelques
+  images plus tard (un trig dans la même image est perdu) ; `pause.trig()` met en pause. La vitesse est une variable ordinaire : un
+  lien OSC peut la piloter, depuis un modifier `masks.<i>.transport.player.parameters.speed`.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont
