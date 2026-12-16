@@ -2944,6 +2944,22 @@ Constaté sur une composition en cours, la sortie vérifiée image par image.
 - **L'échelle d'un placement 2D n'a pas de facteur uniforme.** `ScaleFactorPlacement2dScale` ne contient que
   `scaleFactor.width`, `.height` et `.linked` : une « échelle » unique doit multiplier largeur et hauteur.
 
+## Des courbes dans le plan XY, une marche d'âge sur une force de particules, ce qu'un pont retient (R15, 16/12/2026)
+
+- **Les générateurs de courbes sont dessinés dans le plan XY.** `RectangleGeometryGenerator` et `CircleGeometryGenerator`
+  font face à la caméra sans rotation ; 90° sur X les couche (XZ). Le maillage `PlaneGeometryGenerator` fait l'inverse (il
+  naît dans XZ). Un programme qui calcule lui-même le chemin d'une courbe doit prendre le même plan.
+- **Une force de particules n'a pas de filtre de groupe, elle a des `masks`.** `GravityField`, `TurbulenceField`,
+  `VortexField`, `AttractorField` et `FrictionField` acceptent des masques de géométrie (`GroupGeometryMask` est un groupe
+  de masques, pas un groupe de particules). Pour qu'une force agisse à partir d'un âge : un `FunctionGeometryMask` dont le
+  `mask` (un `TextureCoordinateGeometryMask` par défaut) est remplacé par un `AgeGeometryMask`, `function.shape` un
+  `SquareFunctionShape`, et dans `function.parameters` : minimum 0, maximum 1, **period = 2 x âge** (un `Percentage` qui
+  accepte plus de 1), phase 0.5, wrapMode 0 (clamp). Pour une limite haute, un second avec `inverse` True et
+  `blendingMode` 2 (multiplier). SMODE le compile dans le shader de mise à jour des particules.
+- **Le pont MCP retient ce que tu lis.** Son code s'exécute dans un espace de noms unique et persistant : une variable qui
+  tient un élément le référence encore après l'appel. Supprimer ensuite un tel élément a fait planter SMODE (violation
+  d'accès dans son interface ; cause probable, non prouvée). Lire dans une fonction qui ne renvoie que du texte.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont

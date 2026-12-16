@@ -3161,6 +3161,22 @@ Observed on a live composition, the output checked picture by picture.
 - **A 2D placement scale has no uniform factor.** `ScaleFactorPlacement2dScale` holds `scaleFactor.width`, `.height` and
   `.linked` only: a single "scale" has to multiply width and height.
 
+## Curves in the XY plane, an age step on a particle force, what a bridge keeps (R15, 16/12/2026)
+
+- **Curve generators are drawn in the XY plane.** `RectangleGeometryGenerator` and `CircleGeometryGenerator` face the
+  camera with no rotation; 90° about X lays them flat (XZ). The mesh `PlaneGeometryGenerator` is the other way round (born
+  in XZ). A program that computes a curve's path itself has to use the same plane.
+- **A particle force has no particle-group filter, it has `masks`.** `GravityField`, `TurbulenceField`, `VortexField`,
+  `AttractorField` and `FrictionField` take geometry masks (`GroupGeometryMask` is a group of masks, not a group of
+  particles). To make a force act from a given age: a `FunctionGeometryMask` whose `mask` (a
+  `TextureCoordinateGeometryMask` by default) is replaced with an `AgeGeometryMask`, `function.shape` a
+  `SquareFunctionShape`, and in `function.parameters`: minimum 0, maximum 1, **period = 2 x age** (a `Percentage` that
+  takes more than 1), phase 0.5, wrapMode 0 (clamp). For an upper limit, a second one with `inverse` True and
+  `blendingMode` 2 (multiply). SMODE compiles it into the particle update shader.
+- **The MCP bridge keeps what you read.** Its code runs in one persistent namespace: a variable holding an element still
+  references it after the call. Removing such an element later crashed SMODE (access violation in its interface; the
+  likely cause, not proven). Read inside a function that returns text only.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge
