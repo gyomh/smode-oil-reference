@@ -2930,6 +2930,20 @@ Vérifié sur des objets jetables (création, réglages, ajout), puis sur une co
   `ScaleFactorPlacement2dScale` avec `scaleFactor.width` / `.height`. `scaleFactor` est `linked` par défaut, les deux se suivent
   donc : mettre `scaleFactor.linked` à False avant d'écrire une largeur et une hauteur indépendantes.
 
+## Masquer un calque 3D, et un Link qui suit un point déplacé par OSC (R15, 16/12/2026)
+
+Constaté sur une composition en cours, la sortie vérifiée image par image.
+
+- **Le renderer désactivé d'un `GeometryLayer` est quand même dessiné.** Vu avec un `SurfaceGeometryRenderer` :
+  `layer.renderer.activation.set(False)` se relit inactif (`get()` vaut 2) et l'objet reste à l'image. Ce qui le masque,
+  c'est `layer.renderer.opacity.set(0.0)` ; les particules nées sur une Reference à son générateur continuent d'être émises.
+- **Un `NullLayer` a une place et pas de géométrie**, il ne peut donc pas servir de surface d'émission. Sa position peut
+  quand même piloter quelque chose : un lien OSC écrit `null.placement.position.x|y|z`, et un `Link` dont la
+  `ParameterLinkSource` lit ces mêmes variables les recopie dans le `PointPositionSampler.placement.position` d'une
+  simulation de particules. Le second lien suit le premier : les particules naissent à l'endroit du Null pendant qu'il bouge.
+- **L'échelle d'un placement 2D n'a pas de facteur uniforme.** `ScaleFactorPlacement2dScale` ne contient que
+  `scaleFactor.width`, `.height` et `.linked` : une « échelle » unique doit multiplier largeur et hauteur.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont

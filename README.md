@@ -3147,6 +3147,20 @@ Checked on throwaway objects (create, set, append), then on a live composition (
   `ScaleFactorPlacement2dScale` with `scaleFactor.width` / `.height`. `scaleFactor` is `linked` by default, so the two follow
   each other: set `scaleFactor.linked` to False before writing a width and a height of their own.
 
+## Hiding a 3D layer, and a Link that follows a point moved by OSC (R15, 16/12/2026)
+
+Observed on a live composition, the output checked picture by picture.
+
+- **A switched-off renderer of a `GeometryLayer` is still drawn.** Seen with a `SurfaceGeometryRenderer`:
+  `layer.renderer.activation.set(False)` reads back inactive (`get()` is 2) and the object stays in the output. What hides it
+  is `layer.renderer.opacity.set(0.0)`; particles born on a Reference to its generator go on being emitted.
+- **A `NullLayer` has a place and no geometry**, so it cannot be a surface to emit from. Its position can still drive
+  something: an OSC link writes `null.placement.position.x|y|z`, and a `Link` whose `ParameterLinkSource` reads those same
+  variables copies them to a particle simulation's `PointPositionSampler.placement.position`. The second link follows the
+  first: the particles are born at the Null as it moves.
+- **A 2D placement scale has no uniform factor.** `ScaleFactorPlacement2dScale` holds `scaleFactor.width`, `.height` and
+  `.linked` only: a single "scale" has to multiply width and height.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge
