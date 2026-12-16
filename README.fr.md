@@ -2921,6 +2921,15 @@ Vérifié sur des objets jetables (création, réglages, ajout), puis sur une co
   images plus tard (un trig dans la même image est perdu) ; `pause.trig()` met en pause. La vitesse est une variable ordinaire : un
   lien OSC peut la piloter, depuis un modifier `masks.<i>.transport.player.parameters.speed`.
 
+## Les points d'une courbe, et le rectangle d'un masque Placement (R15, 12/12/2026)
+
+- **Les points d'un générateur de courbe ne se relisent pas.** `generator.positions` est un `Vector3Buffer` : pas de taille, pas
+  d'indexation, aucune méthode qui rende ses valeurs, et il vaut `None` sur un générateur détaché. Un programme qui a besoin du
+  chemin d'une courbe doit le recalculer à partir des réglages du générateur.
+- **`PlacementTextureMask`.** Son `placement` est un `Parametric2dPlacement` : `position.x` / `.y`, et un `scale` de classe
+  `ScaleFactorPlacement2dScale` avec `scaleFactor.width` / `.height`. `scaleFactor` est `linked` par défaut, les deux se suivent
+  donc : mettre `scaleFactor.linked` à False avant d'écrire une largeur et une hauteur indépendantes.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont

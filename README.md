@@ -3138,6 +3138,15 @@ Checked on throwaway objects (create, set, append), then on a live composition (
   frames later (a trig in the same frame is lost); `pause.trig()` pauses. The speed is a plain variable, so an OSC link can
   drive it: from a modifier, `masks.<i>.transport.player.parameters.speed`.
 
+## A curve's points, and the rectangle of a Placement mask (R15, 12/12/2026)
+
+- **The points of a curve generator cannot be read back.** `generator.positions` is a `Vector3Buffer`: no size, no indexing,
+  no method that returns its values, and it is `None` on a detached generator. A program that needs the path of a curve has to
+  compute it again from the generator's settings.
+- **`PlacementTextureMask`.** Its `placement` is a `Parametric2dPlacement`: `position.x` / `.y`, and a `scale` of class
+  `ScaleFactorPlacement2dScale` with `scaleFactor.width` / `.height`. `scaleFactor` is `linked` by default, so the two follow
+  each other: set `scaleFactor.linked` to False before writing a width and a height of their own.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge
