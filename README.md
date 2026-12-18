@@ -423,6 +423,15 @@ rather than fixing the existing objects in place.
   `StageDisplayGeometryGenerator`, `TrackingSystemGeometryGenerator`. Renderers: `SurfaceGeometryRenderer` (meshes),
   `ThickLinesGeometryRenderer` (`thickness` px, `map`), `TubeLinesGeometryRenderer` (`radius`), `SimplePointsGeometryRenderer`
   (`size` px, `map`), `BallPointsGeometryRenderer` (`ballsRadius`). Curves need a lines renderer, points a points renderer.
+- **Sprites renderer (`SpritePointsGeometryRenderer`) on any generator** (seen on a `CircleGeometryGenerator`): an image
+  on every point. `maps` is an `OwnedVector(TextureGenerator)` (there is no `map` property), one entry at creation
+  (`ImageFileTextureGenerator` "Standard Pack/Texture/Particle/Dot White b.png"); to change it: `maps.removeAt(0)` then
+  `append` / `insert`. An entry may be a `ReferenceTextureGenerator` to a `SharedElement(TextureGenerator)` (a shared Compo
+  used as the sprite): that is a use of the SharedElement, to count when looking for orphans. No colour of its own (it
+  comes from the image). `size.sizeType`: 0 `objectSpace` (metres, `size.objectSpaceSize.width/height`), 1 `screenSpace`
+  (pixels, `size.screenSpaceSize`); sprite sheet: `sprites.numSpritesPerRow` / `numSpritesPerColumn`. At creation: 0.1 m,
+  10 px, `blendingMode` 2 (normal), `autoIlluminate` 1, `placements.verticalFlip` True.
+- **A curve or a point cloud has no triangles**: a `SurfaceGeometryRenderer` draws nothing on it (circle, helix, star, 3D text...).
 - **`size.linked` vs `precision.uniform`**: `size.linked` (Size3d) only ties the UI fields; `Precision2d/3d.uniform` FORCES
   one value for every axis (x = y = z). To keep a ratio between axes, leave `uniform` False and compute the values yourself.
 - **Shared shapes, texts, geometry**: besides `SharedElement(TextureGenerator)` and `SharedElement(GeometryV9Generator)`,
@@ -3176,6 +3185,10 @@ Observed on a live composition, the output checked picture by picture.
 - **The MCP bridge keeps what you read.** Its code runs in one persistent namespace: a variable holding an element still
   references it after the call. Removing such an element later crashed SMODE (access violation in its interface; the
   likely cause, not proven). Read inside a function that returns text only.
+- **Removing an element from a script may crash SMODE's interface** (seen twice, 16/12 and 18/12/2026, same stack: a call
+  to a null address in `gui-Oil.dll` / `gui-Smode.dll`, no Python on the faulting thread): once after deleting a Null, once
+  right after moving texture modifiers (a copy at the new place, then `removeAt` of the original). Cause not established.
+  Save before reordering or deleting from a script.
 
 ## The MCP bridge (reminder)
 

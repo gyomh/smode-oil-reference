@@ -420,6 +420,15 @@ plutôt que corriger les objets existants en place.
   `StageDisplayGeometryGenerator`, `TrackingSystemGeometryGenerator`. Renderers : `SurfaceGeometryRenderer` (maillages),
   `ThickLinesGeometryRenderer` (`thickness` px, `map`), `TubeLinesGeometryRenderer` (`radius`), `SimplePointsGeometryRenderer`
   (`size` px, `map`), `BallPointsGeometryRenderer` (`ballsRadius`). Les courbes veulent un renderer de lignes, les points un de points.
+- **Rendu Sprites (`SpritePointsGeometryRenderer`) sur n'importe quel générateur** (vu sur un `CircleGeometryGenerator`) :
+  une image sur chaque point. `maps` est un `OwnedVector(TextureGenerator)` (pas de propriété `map`), une entrée à la création
+  (`ImageFileTextureGenerator` « Standard Pack/Texture/Particle/Dot White b.png ») ; changer : `maps.removeAt(0)` puis
+  `append` / `insert`. Une entrée peut être un `ReferenceTextureGenerator` vers un `SharedElement(TextureGenerator)` (une Compo
+  partagée sert de sprite) : c'est un usage du SharedElement, à compter quand on cherche les orphelins. Pas de couleur
+  propre (elle vient de l'image). `size.sizeType` : 0 `objectSpace` (mètres, `size.objectSpaceSize.width/height`), 1
+  `screenSpace` (pixels, `size.screenSpaceSize`) ; planche : `sprites.numSpritesPerRow` / `numSpritesPerColumn`. À la
+  création : 0,1 m, 10 px, `blendingMode` 2 (normal), `autoIlluminate` 1, `placements.verticalFlip` True.
+- **Une courbe ou un nuage de points n'a pas de triangles** : un `SurfaceGeometryRenderer` n'y dessine rien (cercle, hélice, étoile, texte 3D...).
 - **`size.linked` contre `precision.uniform`** : `size.linked` (Size3d) ne fait que lier les champs de l'interface ;
   `Precision2d/3d.uniform` IMPOSE une seule valeur à tous les axes (x = y = z). Pour garder un rapport entre axes, laisser
   `uniform` à False et calculer les valeurs soi-même.
@@ -2959,6 +2968,10 @@ Constaté sur une composition en cours, la sortie vérifiée image par image.
 - **Le pont MCP retient ce que tu lis.** Son code s'exécute dans un espace de noms unique et persistant : une variable qui
   tient un élément le référence encore après l'appel. Supprimer ensuite un tel élément a fait planter SMODE (violation
   d'accès dans son interface ; cause probable, non prouvée). Lire dans une fonction qui ne renvoie que du texte.
+- **Retirer un élément depuis un script peut planter l'interface de SMODE** (vu deux fois, 16/12 et 18/12/2026, même pile :
+  appel à une adresse nulle dans `gui-Oil.dll` / `gui-Smode.dll`, aucun Python sur le fil fautif) : une fois après la
+  suppression d'un Null, une fois juste après le déplacement de modifiers de texture (copie à la nouvelle place puis
+  `removeAt` de l'original). Cause non établie. Enregistrer avant de réorganiser ou de supprimer depuis un script.
 
 ## Le pont MCP (rappel)
 
