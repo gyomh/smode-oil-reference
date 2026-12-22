@@ -1063,7 +1063,9 @@ script.project.masterScene.layers.append(scene)   # last append
   **boolean**: `set(2)` (the "inactive" value) or `set(3)` switches it ON. Read back, `ActivationState` is 0 = active,
   1 = activationRequested (will be active with its parent, e.g. layers of an inactive scene), 2 = inactive. A layer
   switched off this way stays off when its parent compo is activated by a block; a parameter track whose keys were
-  cleared can be switched off the same way.
+  cleared can be switched off the same way. **Pitfall (22/12/2026)**: reading `activation.get() != 0` as "switched off"
+  takes every layer of an inactive scene (value 1) for an element whose own eye is off; only 2 is the element's own eye
+  off. An editor that mirrored that reading kept greying a node it had just switched on.
 - **Loading of an Element** (the Load / Unload of SMODE's menus): `obj.loading`, an `ActivationState` like `activation`,
   `set(False)` unloads (0 → 2 on read), `set(True)` loads again. The eye alone keeps the element on the GPU and its Script
   running: to free a tool or a plugin Script, close the eye AND unload; to switch it back on, load first, then open the eye.
@@ -1572,6 +1574,14 @@ Built from a Blender FBX (`Apply Transform`, `FBX_SCALE_ALL`: metres, Y up) for 
   implemented in geometries of type Text Spline Geometry". To emit from a word: `PlaneGeometryGenerator` -> `RandomPointsGeometryModifier` with a
   `TextureLayerGeometryMask` (`generator` = a `Compo` holding a `TextLayer`) -> `EmitParticlesGeometryModifier` (`operatorMode` replace) ->
   `PointAttributesGeometryModifier` (opacity by age). All statuses success, grains produced.
+- **A `CircleGeometryGenerator` is an outline too** (22/12/2026): a `ReferenceGeometryV9Generator` on it with Scale and Placement
+  modifiers then `EmitParticlesGeometryModifier` (`operatorMode` replace) gives the status `error: Random emission is not implemented
+  in geometries of type Vertex Modified Geometry` (read with `liveStatus.success.toString()`): no particle is born. Same for the
+  other curves (Segment, Rectangle, Star, Helix). Emission needs a surface (or a points cloud made by `RandomPoints` on one).
+  Tried on a circle (22/12/2026): a `SolidifyPathGeometryModifier` before the emission succeeds but gives an `Operator Geometry`, for
+  which random emission is not implemented either (same error), and a `RandomPointsGeometryModifier` after it fails with the same
+  message: no chain of modifiers makes a path emit. The position samplers SMODE has are Point, Line, Plane, Sphere, Box and Cylinder
+  (the examples of `packs/Features/Particles` use no other): a ring is a `CylinderPositionSampler`, not a geometry.
 - A `Compo` made with `Oil.createObject("Compo")` has a **0 x 0 resolution**: set `processor.resolution.linked` False, then `width` / `height`
   (1920 x 1080) before using it as a mask source. `LocalTextGenerator`: `text` (default "SMODE"), `style.size` (px), `style.bold`,
   `style.foreground` (`HsvColor`, `red`/`green`/`blue`).

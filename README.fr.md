@@ -893,7 +893,9 @@ enums qui exigent `.set()`.
   **booléen** : `set(2)` (la valeur « inactive ») ou `set(3)` l'ALLUME. En lecture, `ActivationState` vaut 0 = active,
   1 = activationRequested (sera actif avec son parent, ex. calques d'une scène inactive), 2 = inactive. Un calque
   éteint ainsi reste éteint quand sa compo parente est activée par un bloc ; une piste de paramètre dont les clés ont
-  été effacées s'éteint de la même façon.
+  été effacées s'éteint de la même façon. **Piège (22/12/2026)** : lire `activation.get() != 0` comme « éteint » prend tout
+  calque d'une scène inactive (valeur 1) pour un élément dont l'œil est lui-même éteint ; seule la valeur 2 est l'œil de
+  l'élément éteint. Un éditeur qui copiait cette lecture regrisait sans cesse un node qu'il venait d'allumer.
 - **Chargement d'un Element** (le Load / Unload des menus de SMODE) : `obj.loading`, un `ActivationState` comme `activation`,
   `set(False)` décharge (0 → 2 en lecture), `set(True)` recharge. L'œil seul garde l'élément sur le GPU et son Script en marche :
   pour libérer un outil ou un Script de plugin, fermer l'œil ET décharger ; pour le rallumer, charger d'abord, puis ouvrir l'œil.
@@ -1347,6 +1349,16 @@ Construit depuis un FBX Blender (`Apply Transform`, `FBX_SCALE_ALL` : mètres, Y
   implemented in geometries of type Text Spline Geometry ». Pour émettre depuis un mot : `PlaneGeometryGenerator` -> `RandomPointsGeometryModifier` avec un
   `TextureLayerGeometryMask` (`generator` = une `Compo` contenant un `TextLayer`) -> `EmitParticlesGeometryModifier` (`operatorMode` replace) ->
   `PointAttributesGeometryModifier` (opacité selon l'âge). Tous les statuts success, grains produits.
+- **Un `CircleGeometryGenerator` est aussi un contour** (22/12/2026) : un `ReferenceGeometryV9Generator` dessus avec des modifiers
+  Scale et Placement puis `EmitParticlesGeometryModifier` (`operatorMode` replace) donne le statut `error: Random emission is not
+  implemented in geometries of type Vertex Modified Geometry` (lu par `liveStatus.success.toString()`) : aucune particule ne naît.
+  Pareil pour les autres courbes (Segment, Rectangle, Étoile, Hélice). Pour émettre il faut une surface (ou un nuage de points fait
+  par `RandomPoints` sur une surface).
+  Essayé sur un cercle (22/12/2026) : un `SolidifyPathGeometryModifier` avant l'émission réussit mais donne une `Operator Geometry`,
+  sur laquelle l'émission aléatoire n'est pas implémentée non plus (même erreur), et un `RandomPointsGeometryModifier` derrière
+  échoue avec le même message : aucune chaîne de modifiers ne fait émettre un chemin. Les samplers de position de SMODE sont
+  Point, Line, Plane, Sphere, Box et Cylinder (les exemples de `packs/Features/Particles` n'en utilisent pas d'autre) : un anneau
+  est un `CylinderPositionSampler`, pas une géométrie.
 - Un `Compo` créé par `Oil.createObject("Compo")` a une **résolution 0 x 0** : mettre `processor.resolution.linked` à False, puis `width` / `height`
   (1920 x 1080) avant de l'utiliser comme source de masque. `LocalTextGenerator` : `text` (défaut « SMODE »), `style.size` (px), `style.bold`,
   `style.foreground` (`HsvColor`, `red`/`green`/`blue`).
