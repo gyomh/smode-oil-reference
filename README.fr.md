@@ -2985,6 +2985,49 @@ Constaté sur une composition en cours, la sortie vérifiée image par image.
   suppression d'un Null, une fois juste après le déplacement de modifiers de texture (copie à la nouvelle place puis
   `removeAt` de l'original). Cause non établie. Enregistrer avant de réorganiser ou de supprimer depuis un script.
 
+## Une courbe écrite par script, un générateur ISF à beaucoup d'entrées et de couleurs, ce que coûte un lien OSC (R15, 23/12/2026)
+
+Observé sur une composition ouverte, la sortie et le nombre d'images par seconde vérifiés.
+
+- **Un `FunctionSplineGeometryGenerator` prend ses points d'une fonction de keys.** `generator.function` est une
+  `KeyframeFunction(Percentage, Position3d)` : chaque key est un `Keyframe(Percentage, Position3d)` avec `position` (0..1),
+  `key.x` / `.y` / `.z`, `linkInterpolators` à False et un `LinearKeyframeInterpolator` en `inputInterpolator` et
+  `outputInterpolator`. Créer la fonction avec `Oil.createObject`, ajouter les keys, puis `gen.function = fn` : la nouvelle
+  remplace l'ancienne, rien à retirer. 512 keys se construisent en 45 ms environ. Pour une courbe fermée, écrire une key de plus
+  que de points (la dernière égale à la première, positions i / n), `closed` à True et `precision` = le nombre de points.
+  Écrire le `key.x` d'une key d'une fonction vivante met la courbe à jour tout de suite.
+- **Réécrire les keys 30 fois par seconde est beaucoup trop.** Un lien OSC par variable de key (32 keys x 2 axes à 30 Hz) a
+  fait passer la sortie de 60 à 33 images par seconde ; 128 keys à 60 Hz ont rendu SMODE inerte pendant des dizaines de
+  minutes (environ 2,6 cœurs occupés, le pont MCP et le port du Script sans réponse), même après l'arrêt de l'émetteur. Ne pas
+  bouger les keys d'une courbe à chaque image.
+- **Ce que coûte un message OSC croît avec le nombre de liens OSC du projet.** Mesuré avec 48 liens sur un générateur ISF :
+  1440 messages par seconde coûtent 3 % des images ; 2900 par seconde laissent 19 images par seconde ; 144 liens avec environ
+  1700 messages par seconde ont figé SMODE plusieurs minutes (revenu en trois minutes environ une fois l'émetteur arrêté). Règle
+  qui a tenu : messages par seconde x nombre de liens, sous 50 000 environ. Un bundle OSC (plusieurs messages dans un
+  datagramme) est accepté.
+- **`DisplaceGeometryModifier` ne déplace pas une courbe.** Avec un `FunctionGeometryMask` (n'importe quelle coordonnée), un
+  `CircleGeometryGenerator` est resté tel quel : une courbe ne lui donne pas de normales utilisables. Un
+  `Transform3dGeometryModifier` (`translation.z`) avec un `FunctionGeometryMask` déplace bien les points d'une courbe
+  fonction, point par point, et la `function.parameters.phase` du masque change le motif : modifiers et masques sont compilés
+  dans le vertex shader (le journal montre `ApplyTextureMaskVertexModifier<modifier = ..., mask = CompositeGeometryMask<...>>`),
+  les animer ne coûte rien. `FunctionGeometryMask.mask.coordinate` est une énumération : 0 horizontal, 1 vertical, 2 angle,
+  3 radius, 4 x, 5 y, 6 z.
+- **`ComputeGeometryModifier` n'a pas de variable de code** : ses variables sont les habituelles plus `tools` (un
+  `OwnedVector(Tool)` vide) et `masks`. `Oil.docMe(objet)` affiche les méthodes et l'arbre des variables de la classe d'un objet
+  (il veut un objet, pas un nom de classe).
+- **Les entrées d'un `IsfFileTextureGenerator` sont ses `dynamicVariables`.** Elles sont vides un instant après la création du
+  générateur (le shader est lu plus tard), et `getFriendlyName()` donne le nom de l'entrée avec une majuscule (`x0` devient
+  `X0`). 249 entrées ont fonctionné. En écrire une par script coûte une microseconde environ. SMODE relit un fichier ISF qui
+  change sur le disque, mais une liste d'entrées modifiée demande un nouveau générateur. Les erreurs de compilation sont dans
+  le journal de SMODE (lignes `error C...`) et dans `LastFailedShader.sglsl`.
+- **Une entrée `"TYPE": "color"` est une `HsvColor`** avec `red`, `green`, `blue` et `alpha` (droite, 0..1) : écrire les quatre,
+  et un lien Parameter / ColorRamp la pilote comme toute autre couleur. Un shader dont la seconde passe lit la première : une
+  cible `FLOAT` avec `WIDTH` et `HEIGHT`, sans `PERSISTENT`, fonctionne (se lit par `IMG_NORM_PIXEL` dans la passe suivante) ;
+  une cible float `PERSISTENT` garde ses valeurs d'une image à l'autre (`TIMEDELTA`, `FRAMEINDEX`).
+- **La sortie Spout peut rester noire alors que SMODE tourne à 60 images par seconde.** Vu après l'épisode d'inertie ci-dessus :
+  le nombre d'images était normal, un calque Solid blanc ne changeait rien, et un second récepteur Spout lisait noir aussi.
+  Cause non trouvée.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont

@@ -3200,6 +3200,45 @@ Observed on a live composition, the output checked picture by picture.
   right after moving texture modifiers (a copy at the new place, then `removeAt` of the original). Cause not established.
   Save before reordering or deleting from a script.
 
+## A curve written by script, an ISF generator with many inputs and colours, what an OSC link costs (R15, 23/12/2026)
+
+Observed on a live composition, the output and the frame rate checked.
+
+- **A `FunctionSplineGeometryGenerator` takes its points from a function of keys.** `generator.function` is a
+  `KeyframeFunction(Percentage, Position3d)`: each key is a `Keyframe(Percentage, Position3d)` with `position` (0..1), `key.x` /
+  `.y` / `.z`, `linkInterpolators` False and a `LinearKeyframeInterpolator` as `inputInterpolator` and `outputInterpolator`.
+  Create the function with `Oil.createObject`, append the keys, then `gen.function = fn`: the new function replaces the old one,
+  nothing has to be removed. 512 keys take about 45 ms to build. For a closed curve write one key more than points (the last
+  equal to the first, positions i / n), `closed` True and `precision` the number of points. Setting a key's `key.x` on a live
+  function updates the curve at once.
+- **Writing the keys 30 times a second is far too much.** One OSC link per key variable (32 keys x 2 axes at 30 Hz) took the
+  output from 60 to 33 frames per second; 128 keys at 60 Hz made SMODE unresponsive for tens of minutes (about 2.6 cores busy,
+  the MCP bridge and the Script's port not answering), even after the sender had stopped. Do not move a curve's keys per frame.
+- **What an OSC message costs grows with the number of OSC links in the project.** Measured with 48 links on one ISF
+  generator: 1440 messages a second cost 3 % of the frames; 2900 a second left 19 frames per second; 144 links with about 1700
+  messages a second froze SMODE for minutes (back in about three minutes once the sender was stopped). Rule of thumb that held:
+  messages per second x number of links, under about 50 000. An OSC bundle (several messages in one datagram) is accepted.
+- **`DisplaceGeometryModifier` does not move a curve.** With a `FunctionGeometryMask` (any coordinate) on it, a
+  `CircleGeometryGenerator` stayed as it was: a curve gives it no usable normals. A `Transform3dGeometryModifier` (`translation.z`)
+  with a `FunctionGeometryMask` does move the points of a function spline, per point, and the mask's
+  `function.parameters.phase` changes the pattern: modifiers and masks are compiled into the vertex shader (the log shows
+  `ApplyTextureMaskVertexModifier<modifier = ..., mask = CompositeGeometryMask<...>>`), so animating them costs nothing.
+  `FunctionGeometryMask.mask.coordinate` is an enumeration: 0 horizontal, 1 vertical, 2 angle, 3 radius, 4 x, 5 y, 6 z.
+- **`ComputeGeometryModifier` has no code variable**: its variables are the usual ones plus `tools` (an empty
+  `OwnedVector(Tool)`) and `masks`. `Oil.docMe(object)` prints the methods and the variables tree of an object's class (it
+  wants an object, not a class name).
+- **The inputs of an `IsfFileTextureGenerator` are its `dynamicVariables`.** They are empty for a moment after the generator is
+  made (the shader is read later), and `getFriendlyName()` gives the input's name with a capital first letter (`x0` is `X0`).
+  249 inputs worked. Writing one from a script costs about a microsecond. SMODE reloads an ISF file that changes on disk, but a
+  changed list of inputs needs a new generator. Compile errors are in the SMODE log (`error C...` lines) and in
+  `LastFailedShader.sglsl`.
+- **A `"TYPE": "color"` input is an `HsvColor`** with `red`, `green`, `blue` and `alpha` (straight, 0..1): set the four, and a
+  Parameter / ColorRamp link can drive it like any other colour. A shader whose second pass reads the first one: a `FLOAT`
+  target with `WIDTH` and `HEIGHT` and no `PERSISTENT` works (read it with `IMG_NORM_PIXEL` in the next pass); a `PERSISTENT`
+  float target keeps its values from one frame to the next (`TIMEDELTA`, `FRAMEINDEX`).
+- **The Spout output can stay black while SMODE runs at 60 frames per second.** Seen after the unresponsive episode above: the
+  frame rate was normal, a white solid layer changed nothing, and a second Spout receiver also read black. Cause not found.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge
