@@ -1137,6 +1137,10 @@ Construit depuis un FBX Blender (`Apply Transform`, `FBX_SCALE_ALL` : mètres, Y
   / `occlusion` en `OwnedPointer(Colorizer3d)` (`Uniform3dColorizer`, `Gradient3dColorizer`, `Texture3dColorizer`) mais
   `Texture3dColorizer.texture` prend une `Texture3d` volumique (par défaut `CheckerBoard3dTexture`) : **aucun colorizer d'image UV trouvé**,
   donc les cartes PBR image ne se branchent pas ainsi par script.
+- **Les faces d'un maillage qu'un matériau dessine** : `side` (une `Enumeration`, `SurfaceSide`) sur `SurfaceGeometryRenderer` ET sur
+  `PBRSurfaceGeometryRenderer` : `set(0)` = avant (par défaut), `set(1)` = arrière, `set(2)` = les deux (`str()` rend `front` / `back` /
+  `both`, `set(3)` ne donne rien). Lu et écrit sans réserve sur le matériau d'une `MaterialBank` comme sur le renderer propre d'un objet
+  (24/12/2026).
 - **Partager une compo animée** : un `ReferenceTextureGenerator` pointé directement sur une compo (`location` 1 + `directPointer`) affiche une
   image FIGÉE (celle de sa création) et ignore la timeline. Utiliser `SharedElement(Compo)` (outil du compo, `content` = la compo ou un clone)
   et des références `address.location` 0, `address.elementPointer.set(se.getVariableByName("content"))`, `referencer.shared` True : le statut

@@ -1365,6 +1365,9 @@ Built from a Blender FBX (`Apply Transform`, `FBX_SCALE_ALL`: metres, Y up) for 
   / `occlusion` as `OwnedPointer(Colorizer3d)` (`Uniform3dColorizer`, `Gradient3dColorizer`, `Texture3dColorizer`) but
   `Texture3dColorizer.texture` takes a volumetric `Texture3d` (default `CheckerBoard3dTexture`): **no UV image colorizer was found**,
   so image PBR maps cannot be wired by script this way.
+- **Which faces of a mesh a material draws**: `side` (an `Enumeration`, `SurfaceSide`) on `SurfaceGeometryRenderer` AND on
+  `PBRSurfaceGeometryRenderer`: `set(0)` = front (default), `set(1)` = back, `set(2)` = both (`str()` gives `front` / `back` / `both`,
+  `set(3)` gives nothing). Read and written the same on a `MaterialBank` material and on an object's own renderer (24/12/2026).
 - **Sharing an animated compo**: a `ReferenceTextureGenerator` pointed straight at a compo (`location` 1 + `directPointer`) renders a
   FROZEN frame (the one of its creation) and ignores the timeline. Use `SharedElement(Compo)` (tool of the compo, `content` set to the
   compo or a clone) and references with `address.location` 0, `address.elementPointer.set(se.getVariableByName("content"))`,
