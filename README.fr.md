@@ -3016,6 +3016,36 @@ Observé sur une composition ouverte, la sortie et le nombre d'images par second
   dans le vertex shader (le journal montre `ApplyTextureMaskVertexModifier<modifier = ..., mask = CompositeGeometryMask<...>>`),
   les animer ne coûte rien. `FunctionGeometryMask.mask.coordinate` est une énumération : 0 horizontal, 1 vertical, 2 angle,
   3 radius, 4 x, 5 y, 6 z.
+- **Côtés liés (`FrameSidesLink`) : une écriture sur un côté va aux côtés auxquels il est lié.** Le `feather` du `RadialTextureMask` a `top`,
+  `bottom`, `left`, `right` et `link` (0 none, 1 leftRight, 2 topBottom, 3 leftRightAndTopBottom, 4 all, par défaut). Mesuré sur un objet jetable :
+  en `all`, `feather.top.set(0.6)` donnait 0.6 sur les quatre ; puis `left.set(0.3)` donnait 0.3 sur les quatre ; en `leftRightAndTopBottom` les
+  paires se suivent ; `none` n'écrit qu'un côté. Changer `link` lui-même ne change pas les valeurs. Écrire donc les quatre côtés l'un après l'autre avec
+  d'anciennes valeurs (0.61, 0, 0, 0) finit à 0 partout en `all` : la dernière écriture gagne. `ellipse.size.linked` fait pareil pour `width` / `height`
+  (width = 500 donne height = 500). Un outil qui garde chaque côté à part doit les garder comme SMODE les lie. (24/12/2026)
+- **Pas de `%` sur un entier négatif dans un shader ISF.** GLSL laisse `int % int` indéfini quand un opérande est négatif : `((i % n) + n) % n` pour
+  boucler un indice (`i = -1`) donnait une valeur fausse sur le GPU, et les points autour du départ d'une courbe fermée (voisin = indice -1) avaient
+  une mauvaise tangente, donc un pic à la couture (les normales des premiers échantillons tournées de 30 à 60 degrés ; reproduit hors SMODE avec
+  moderngl, disparu avec `i - n * int(floor(float(i) / float(n)))`). Un générateur dont le calque n'est pas actif (pas dans le Show) garde son
+  ancien `fragmentShader` après `file.reload.trig()` ; il est relu quand il redevient actif. (24/12/2026)
+- **Un générateur ISF garde la source qu'il a lue, même quand son fichier change, et même pour un NOUVEAU générateur sur le même chemin.** Mesuré :
+  le fichier réécrit, puis un nouvel `IsfFileTextureGenerator` sur le même chemin : son `fragmentShader` contenait encore l'ANCIENNE source (comparée
+  par la longueur et par un repère dans le texte). `generator.file.reload.trig()` (le déclencheur `Reload` du `FileReference`) a relu le fichier, et tous
+  les générateurs de ce fichier ont eu la nouvelle source d'un coup (la référence est partagée). Relire la source : `str(gen.fragmentShader.get())`.
+  Dans un ISF, `isf_FragNormCoord` a son y VERS LE HAUT dans SMODE : un `1.0 - y` faisait sortir une courbe à l'envers (vérifié avec un F asymétrique
+  dessiné en 3D et dans le shader sur la même Compo, le 2D était à l'envers). (24/12/2026)
+- **Un `FunctionGeometryMask` sur une courbe : ne pas se servir de l'Angle de son masque interne par défaut.** `FunctionGeometryMask.mask`
+  est un `OwnedPointer(GeometryMask)`, un `TextureCoordinateGeometryMask` par défaut (`coordinate`, `wrapMode.negative/positive`), et les
+  coordonnées de texture d'une courbe sont inutilisables : avec `coordinate` = angle sur un cercle déplacé de côté par `Transform3d`, une
+  moitié du cercle bougeait plus que l'autre, avec une coupure à la couture, quels que soient `repetitions` / `phase` (mesuré sur la sortie
+  Spout, cercle rouge, lignes de 14 px). Horizontal et vertical donnaient les mêmes poids l'un que l'autre. **Remplacer le masque interne** :
+  `mk.mask = Oil.createObject("LinearGeometryMask")` (`segment.begin` / `segment.end`, `Position3d`, par défaut (0,0,0) -> (0,1,0) : la
+  valeur va de 0 en A à 1 en B, dans l'espace, projetée sur le segment) donne une onde propre le long d'un axe (A = (-1,0,0), B = (1,0,0),
+  `function.parameters.repetitions` = 3, `function.parameters.phase` animée : la courbe déplacée montrait les mêmes dents sur ses arcs du haut
+  et du bas, qui avançaient). La forme de la fonction se remplace aussi : `mk.function.shape = Oil.createObject("TriangleFunctionShape")`
+  (classes trouvées : `LinearRampFunctionShape` (par défaut : une dent de scie, une coupure à chaque dent), `SineFunctionShape` (une rampe
+  adoucie : `easeIn` / `easeOut`, toujours une dent de scie), `TriangleFunctionShape` (continue : la bonne pour une onde),
+  `SquareFunctionShape`, `NoiseFunctionShape`). `function.parameters.wrapMode` (`FunctionWrapMode`) : 0 clamp (défaut), 1 repeat,
+  2 mirroredRepeat ; clamp ou repeat ne changeait rien avec une phase fixe. (24/12/2026)
 - **`ComputeGeometryModifier` n'a pas de variable de code** : ses variables sont les habituelles plus `tools` (un
   `OwnedVector(Tool)` vide) et `masks`. `Oil.docMe(objet)` affiche les méthodes et l'arbre des variables de la classe d'un objet
   (il veut un objet, pas un nom de classe).

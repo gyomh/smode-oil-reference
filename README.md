@@ -3227,6 +3227,36 @@ Observed on a live composition, the output and the frame rate checked.
   `function.parameters.phase` changes the pattern: modifiers and masks are compiled into the vertex shader (the log shows
   `ApplyTextureMaskVertexModifier<modifier = ..., mask = CompositeGeometryMask<...>>`), so animating them costs nothing.
   `FunctionGeometryMask.mask.coordinate` is an enumeration: 0 horizontal, 1 vertical, 2 angle, 3 radius, 4 x, 5 y, 6 z.
+- **Linked sides (`FrameSidesLink`): a write on one side goes to the sides it is linked to.** The `RadialTextureMask`'s `feather` has `top`,
+  `bottom`, `left`, `right` and `link` (0 none, 1 leftRight, 2 topBottom, 3 leftRightAndTopBottom, 4 all, the default). Measured on a throwaway
+  object: with `all`, `feather.top.set(0.6)` gave 0.6 on the four; then `left.set(0.3)` gave 0.3 on the four; with `leftRightAndTopBottom` the pairs
+  follow each other; `none` writes one side only. Changing `link` itself does not change the values. So writing the four sides one after the other
+  with old values (0.61, 0, 0, 0) ends with 0 everywhere in `all`: the last write wins. `ellipse.size.linked` does the same for `width` / `height`
+  (width = 500 gives height = 500). Tools that store each side apart must keep them as SMODE links them. (24/12/2026)
+- **No `%` on a negative integer in an ISF shader.** GLSL leaves `int % int` undefined when an operand is negative: `((i % n) + n) % n` to wrap an
+  index (`i = -1`) gave a wrong value on the GPU, and the points around the start of a closed curve (neighbour = index -1) got a wrong tangent,
+  so a spike at the seam (the normals of the first samples turned by 30 to 60 degrees; reproduced offline with moderngl, gone with
+  `i - n * int(floor(float(i) / float(n)))`). A generator whose layer is not active (not shown in the Show) keeps its old `fragmentShader` after
+  `file.reload.trig()`; it is read again when it becomes active. (24/12/2026)
+- **An ISF generator keeps the source it has read, even when its file changes, and even for a NEW generator on the same path.** Measured: the
+  file rewritten, then a new `IsfFileTextureGenerator` on the same path: its `fragmentShader` still held the OLD source (compared by length and
+  by a marker in the text). `generator.file.reload.trig()` (the `Reload` trigger of the `FileReference`) read the file again, and every
+  generator of that file got the new source at once (the reference is shared). Read the source back with
+  `str(gen.fragmentShader.get())`. In an ISF, `isf_FragNormCoord` has its y UP in SMODE: a `1.0 - y` made a curve come out upside down
+  (checked with an asymmetric letter F drawn in 3D and in the shader on the same Compo, the 2D one upside down). (24/12/2026)
+- **A `FunctionGeometryMask` on a curve: do not use its default inner mask's Angle.** `FunctionGeometryMask.mask` is an
+  `OwnedPointer(GeometryMask)`, a `TextureCoordinateGeometryMask` by default (`coordinate`, `wrapMode.negative/positive`), and the
+  texture coordinates of a curve are not usable: with `coordinate` = angle on a circle moved sideways by `Transform3d`, one half of
+  the circle moved more than the other, with a tear at the seam, whatever `repetitions` / `phase` (measured on the Spout output, red
+  circle, 14 px lines). Horizontal and vertical gave the same weights as each other. **Replace the inner mask**:
+  `mk.mask = Oil.createObject("LinearGeometryMask")` (`segment.begin` / `segment.end`, `Position3d`, default (0,0,0) -> (0,1,0): the
+  value goes from 0 at A to 1 at B, in space, projected on the segment) gives a clean wave along an axis (A = (-1,0,0), B = (1,0,0),
+  `function.parameters.repetitions` = 3, animated `function.parameters.phase`: the displaced curve showed the same teeth on its top and
+  bottom arcs, travelling). The shape of the function is replaceable too: `mk.function.shape = Oil.createObject("TriangleFunctionShape")`
+  (classes found: `LinearRampFunctionShape` (default: a sawtooth, a tear at each tooth), `SineFunctionShape` (an eased ramp: `easeIn` /
+  `easeOut`, still a sawtooth), `TriangleFunctionShape` (continuous: the right one for a wave), `SquareFunctionShape`,
+  `NoiseFunctionShape`). `function.parameters.wrapMode` (`FunctionWrapMode`): 0 clamp (default), 1 repeat, 2 mirroredRepeat; clamp or repeat
+  changed nothing with a fixed phase. (24/12/2026)
 - **`ComputeGeometryModifier` has no code variable**: its variables are the usual ones plus `tools` (an empty
   `OwnedVector(Tool)`) and `masks`. `Oil.docMe(object)` prints the methods and the variables tree of an object's class (it
   wants an object, not a class name).
