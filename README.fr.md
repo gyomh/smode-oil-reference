@@ -3061,6 +3061,9 @@ Observé sur une composition ouverte, la sortie et le nombre d'images par second
 - **La sortie Spout peut rester noire alors que SMODE tourne à 60 images par seconde.** Vu après l'épisode d'inertie ci-dessus :
   le nombre d'images était normal, un calque Solid blanc ne changeait rien, et un second récepteur Spout lisait noir aussi.
   Cause non trouvée.
+  Revu du 24 au 28/12/2026, sans épisode d'inertie avant : l'émetteur listé comme `SPOUT` annonçait 384 x 216 et aucun pixel,
+  quels que soient les calques. Le contournement est la capture de la fenêtre (`PrintWindow(hwnd, hdc, 2)` sur la fenêtre
+  « Smode », voir « Vérifier visuellement ») : un Solid blanc dans le viewer donne la zone à recadrer, qui reste la même d'une capture à l'autre.
 
 ## Le pont MCP (rappel)
 

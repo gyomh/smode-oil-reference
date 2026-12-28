@@ -3271,6 +3271,9 @@ Observed on a live composition, the output and the frame rate checked.
   float target keeps its values from one frame to the next (`TIMEDELTA`, `FRAMEINDEX`).
 - **The Spout output can stay black while SMODE runs at 60 frames per second.** Seen after the unresponsive episode above: the
   frame rate was normal, a white solid layer changed nothing, and a second Spout receiver also read black. Cause not found.
+  Seen again on 24-28/12/2026, with no unresponsive episode before it: the sender listed as `SPOUT` reported 384 x 216 and no
+  pixel, whatever the layers. The way around it is the window capture (`PrintWindow(hwnd, hdc, 2)` on the "Smode" window,
+  see "Checking visually"): a white solid in the viewer gives the area to crop, which stays the same from one capture to the next.
 
 ## The MCP bridge (reminder)
 
