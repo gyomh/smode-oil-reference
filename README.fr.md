@@ -1692,6 +1692,13 @@ Vérifié en faisant d'un Script un plugin qu'on glisse seul dans n'importe quel
   Vérification : passer le `UniformTextureGenerator` du calque en rouge ; rouge avec le modifier actif = modifier sauté, noir = il tourne
   et sort du noir (le cas ici). Remède : ne jamais brancher en direct une source qui peut perdre son image ; contrôler le
   `sourceResolution` de la cible de chaque entrée.
+- **Ce qui est branché juste après `mod.file.reload.trig()` est perdu (R15, 30/12/2026).** La relecture n'est pas immédiate : des
+  entrées écrites quelques images après sont revenues au défaut du shader (un simple `UniformTextureGenerator` dans chaque entrée
+  image, sans erreur). Relire d'abord, attendre (20 images ont suffi), puis reprendre les `dynamicVariables` et les écrire. Une entrée
+  image où rien n'a été écrit contient ce `UniformTextureGenerator` : il n'a pas d'attribut `file`, et il donne bien une image
+  (contrairement à une vidéo vide). Une entrée sans source se laisse donc à son défaut, sans y mettre de vidéo vide.
+- Une webcam n'apparaît dans `engine.devices.devices` (classe contenant `VideoInput`) qu'une fois déclarée comme entrée vidéo dans
+  SMODE, même si Windows la voit.
 - **Une `Compo` créée par script et branchée directement sur une entrée image ISF (`OwnedPointer`) ne dessinait rien** (noir, alors que
   la même structure marchait ailleurs). Via un `SharedElement(TextureGenerator)` qui la contient et une `ReferenceTextureGenerator`, elle
   joue. Une compo a toujours une image (transparente sans contenu) : mettre une entrée vidéo dans une compo partagée garde le shader en

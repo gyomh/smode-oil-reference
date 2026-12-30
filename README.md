@@ -1909,6 +1909,13 @@ Verified while turning a Script into a plugin dragged alone into any compo (real
   black), with `liveStatus` success. Neither an event nor recreating the modifier helps while that input stays empty. Check: give the
   layer's `UniformTextureGenerator` a red colour; red with the modifier on means it is skipped, black means it runs and outputs black
   (the case here). Fix: never plug a source that can lose its picture straight in; check `sourceResolution` of every input's target.
+- **Wiring right after `mod.file.reload.trig()` is lost (R15, 30/12/2026).** The reload is not immediate: inputs written a few frames
+  after it ended up back on the shader's default (a plain `UniformTextureGenerator` in each image input, no error). Reload first, wait
+  (20 frames worked), then look up the `dynamicVariables` again and write them. An image input nothing was written into holds that
+  `UniformTextureGenerator`: it has no `file` attribute, and it does give a picture (unlike an empty video). So leave an input
+  without a source on its default instead of putting an empty video into it.
+- A webcam only appears in `engine.devices.devices` (class containing `VideoInput`) once it has been declared as a video input in
+  SMODE, even when Windows sees it.
 - **A `Compo` created by script and plugged straight into an ISF image input (`OwnedPointer`) drew nothing** (black, while the same
   compo structure worked elsewhere). Through a `SharedElement(TextureGenerator)` holding the compo and a `ReferenceTextureGenerator`,
   it plays. A compo always has a picture (transparent without content): wrapping a video input in a shared compo keeps the shader
