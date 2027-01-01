@@ -3288,6 +3288,19 @@ Observed on a live composition, the output and the frame rate checked.
   pixel, whatever the layers. The way around it is the window capture (`PrintWindow(hwnd, hdc, 2)` on the "Smode" window,
   see "Checking visually"): a white solid in the viewer gives the area to crop, which stays the same from one capture to the next.
 
+## Gaussian splats, TempoTool phase, shader inputs right after opening (R15, 01/01/2027)
+
+**Gaussian splats** (plugin `GaussianSplat`): a `.ply` or `.splat` file goes in a `Scene3dFileGeometryGenerator`, drawn by a `GaussianSplatGeometryRenderer`.
+
+- Renderer properties: `displaySplats`, `useHarmonics`, `harmonicsIntensity`, `useLowPass`, `lowPassIntensity`, `autoIlluminate` (0..1), `opacity`, `blendingMode`, `linesScale`, `backToFront`, `isSorted`, `useWindowSpace`.
+- The example shipped with SMODE sets `depthBuffer.write` to `False`.
+- SMODE warns that splats need blending in sRGB space to be correct: set the Compo's gamma to linear.
+- Geometry modifiers work on the splats. `.spz` files are not listed by the file picker.
+
+**`TempoTool.positionInMeasure.get()`** is a value from 0 to 1 (`toString()` shows it as a percentage). Multiply by `beatsPerMeasure` and take the integer part for the current beat.
+
+**Right after a project opens**, the `dynamicVariables` of an ISF modifier may not exist yet: looking one up by name raises `KeyError`. A Script that links to shader inputs has to check that they are all there and try again later.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge

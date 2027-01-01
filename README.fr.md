@@ -3079,6 +3079,19 @@ Observé sur une composition ouverte, la sortie et le nombre d'images par second
   quels que soient les calques. Le contournement est la capture de la fenêtre (`PrintWindow(hwnd, hdc, 2)` sur la fenêtre
   « Smode », voir « Vérifier visuellement ») : un Solid blanc dans le viewer donne la zone à recadrer, qui reste la même d'une capture à l'autre.
 
+## Splats gaussiens, phase du TempoTool, entrées de shader juste après l'ouverture (R15, 01/01/2027)
+
+**Splats gaussiens** (plugin `GaussianSplat`) : un fichier `.ply` ou `.splat` se charge dans un `Scene3dFileGeometryGenerator`, dessiné par un `GaussianSplatGeometryRenderer`.
+
+- Propriétés du renderer : `displaySplats`, `useHarmonics`, `harmonicsIntensity`, `useLowPass`, `lowPassIntensity`, `autoIlluminate` (0..1), `opacity`, `blendingMode`, `linesScale`, `backToFront`, `isSorted`, `useWindowSpace`.
+- L'exemple fourni avec SMODE met `depthBuffer.write` à `False`.
+- SMODE prévient que les splats demandent un mélange en sRGB pour être justes : réglez le gamma de la Compo sur linéaire.
+- Les modifiers de géométrie agissent sur les splats. Les fichiers `.spz` ne sont pas proposés par le sélecteur de fichiers.
+
+**`TempoTool.positionInMeasure.get()`** vaut de 0 à 1 (`toString()` l'affiche en pourcentage). Multiplié par `beatsPerMeasure`, la partie entière donne le temps en cours.
+
+**Juste après l'ouverture d'un projet**, les `dynamicVariables` d'un modifier ISF peuvent ne pas encore exister : en chercher une par son nom lève `KeyError`. Un Script qui pose des liens sur des entrées de shader doit vérifier qu'elles sont toutes là et réessayer plus tard.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont
