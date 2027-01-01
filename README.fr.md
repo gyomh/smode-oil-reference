@@ -2664,6 +2664,8 @@ et le réécrit depuis un éditeur de nodes externe.
   `systemRamUsage`, `currentProjectPath`. `lastReceivedMessage` de l'appareil OSC n'a pas montré les messages qu'aucun
   lien n'écoute (il gardait le dernier message relié).
 
+**Un lien neuf ne transmet qu'un changement** (constaté le 01/01/2027). Un `Parameter(Percentage)` créé par script avec une valeur, relié à une variable cible, n'écrit pas cette valeur dans la cible ; et un message OSC portant la même valeur ne change alors rien non plus. Pour qu'un message unique arrive, créer le Parameter légèrement à côté de la valeur à venir (0,002 suffit).
+
 ## Sortie OSC : SMODE envoie des valeurs tout seul (R15, 24/11/2026)
 
 - **`OscPacketSender`** (un outil, « Osc Packet Sender » de SMODE, lu sur un fait à la main dans les outils d'une Compo) :
@@ -3128,6 +3130,10 @@ Scripts et outils Smode construits avec cette référence (tous sous [github.com
 [smode-trace-writer](https://github.com/gyomh/smode-trace-writer), [smode-light-setup](https://github.com/gyomh/smode-light-setup),
 [smode-orbit-camera](https://github.com/gyomh/smode-orbit-camera), [smode-new-scene](https://github.com/gyomh/smode-new-scene),
 [smode-streamdiff-ctrl](https://github.com/gyomh/smode-streamdiff-ctrl).
+
+## Ce que coûte une recherche faite à chaque image (R15, 01/01/2027)
+
+Mesuré dans un Script : trouver un modifier, lister sa quarantaine de `dynamicVariables` par `getFriendlyName()` et parcourir les tools d'une Compo coûtent environ **0,7 ms** quand c'est fait à chaque image. Lire 8 paramètres d'une banque et chercher cette banque coûte environ 0,2 ms. Aucun de ces objets ne peut être gardé sans risque d'une image à l'autre : pour payer moins, il faut regarder moins souvent (une image sur 3 ne se voit pas pour une valeur qui ne fait que suivre).
 
 ## Contributing
 

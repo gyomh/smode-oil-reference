@@ -2873,6 +2873,8 @@ and writes it back from an external node editor.
   `systemRamUsage`, `currentProjectPath`. `lastReceivedMessage` of the OSC device did not show messages that no link
   listens to (it kept showing the last linked one).
 
+**A new link passes only a change** (observed 01/01/2027). A `Parameter(Percentage)` created by script with a value, linked to a target variable, does not write that value into the target; and an OSC message carrying the same value then changes nothing either. To have a single message arrive, create the Parameter slightly off the value to come (0.002 is enough).
+
 ## OSC output: SMODE sends values by itself (R15, 24/11/2026)
 
 - **`OscPacketSender`** (a tool, SMODE's « Osc Packet Sender », read on one made by hand in a Compo's tools): sends one
@@ -3352,6 +3354,10 @@ Smode Scripts and tools built with this reference (all under
 [smode-trace-writer](https://github.com/gyomh/smode-trace-writer), [smode-light-setup](https://github.com/gyomh/smode-light-setup),
 [smode-orbit-camera](https://github.com/gyomh/smode-orbit-camera), [smode-new-scene](https://github.com/gyomh/smode-new-scene),
 [smode-streamdiff-ctrl](https://github.com/gyomh/smode-streamdiff-ctrl).
+
+## What a lookup made at each frame costs (R15, 01/01/2027)
+
+Measured in one Script: finding a modifier, listing its 45 or so `dynamicVariables` by `getFriendlyName()` and scanning the tools of a Compo cost about **0.7 ms** when done at every frame. Reading 8 bank parameters and looking for their bank costs about 0.2 ms. None of these objects can safely be kept between frames, so the way to pay less is to look less often (one frame in 3 is invisible for a value that only follows).
 
 ## Contributing
 
