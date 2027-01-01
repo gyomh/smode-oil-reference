@@ -3301,6 +3301,24 @@ Observed on a live composition, the output and the frame rate checked.
 
 **Right after a project opens**, the `dynamicVariables` of an ISF modifier may not exist yet: looking one up by name raises `KeyError`. A Script that links to shader inputs has to check that they are all there and try again later.
 
+## A video's player, and a loop made with a timeline (R15, 02/01/2027)
+
+**A video file's player** (`VideoFileTextureGenerator.transport.player = Oil.createObject("StandalonePlayer")`), settings in `player.parameters`:
+
+- `speed` (`SpeedFactor`, 1.0) and the in / out points take effect **while it plays**.
+- `in` and `out` are `Option(Seconds)`: they have no `set()`. Write `.value.set(seconds)` then `.enabled.set(True)`. `in` is a Python keyword: `getattr(parameters, "in")`.
+- SMODE keeps `in` <= `out`: writing an `in` past the `out` point clamps it.
+- `generator.transport.position` can be read and written (seconds) and `transport.length` is the media's length. Both are 0 until the file is read, a moment after its path is set.
+- `generator.frameBlending` is a plain `Boolean`.
+
+**A seamless loop with a crossfade, nothing computed while it plays** (the method of Vincent Le Moigne's "Auto Video Loop"): a Compo with two layers of the same video, their players set to `None` so that the timeline drives them, and a looping `TimelineCue` as `compo.mainAnimation`.
+
+- `_, block = timeline.createBlock(layer)`, then `block.footage.position.automateTransport.set(True)`, its `in` / `out` (media seconds), `block.position.set(t)` and `block.length.set(d)`.
+- Fade: `block.footage.intensity.fadeOut.enabled.set(True)`, `.value.length.set(seconds)`.
+- `timeline.parameters.speed` changes the speed of the whole loop.
+- Once the blocks are made, replace the timeline by its clone (see the fragile tracks above), and `transport.play.trig()` in a later call.
+- `timeline.elementTracks` is a map: `for key in tracks: tracks[key].blocks`.
+
 ## The MCP bridge (reminder)
 
 Smode offers no official API for external control. The only path is a home-made bridge

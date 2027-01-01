@@ -3092,6 +3092,24 @@ Observé sur une composition ouverte, la sortie et le nombre d'images par second
 
 **Juste après l'ouverture d'un projet**, les `dynamicVariables` d'un modifier ISF peuvent ne pas encore exister : en chercher une par son nom lève `KeyError`. Un Script qui pose des liens sur des entrées de shader doit vérifier qu'elles sont toutes là et réessayer plus tard.
 
+## Le lecteur d'une vidéo, et une boucle faite avec une timeline (R15, 02/01/2027)
+
+**Le lecteur d'un fichier vidéo** (`VideoFileTextureGenerator.transport.player = Oil.createObject("StandalonePlayer")`), réglages dans `player.parameters` :
+
+- `speed` (`SpeedFactor`, 1.0) et les points d'entrée / sortie prennent effet **pendant la lecture**.
+- `in` et `out` sont des `Option(Seconds)` : pas de `set()`. Écrire `.value.set(secondes)` puis `.enabled.set(True)`. `in` est un mot réservé de Python : `getattr(parameters, "in")`.
+- SMODE garde `in` <= `out` : un `in` écrit au-delà de `out` est ramené à `out`.
+- `generator.transport.position` se lit et s'écrit (secondes), `transport.length` est la durée du média. Les deux valent 0 tant que le fichier n'est pas lu, un instant après son chemin.
+- `generator.frameBlending` est un simple `Boolean`.
+
+**Une boucle sans coupure avec fondu, sans aucun calcul pendant la lecture** (méthode d'« Auto Video Loop » de Vincent Le Moigne) : une Compo avec deux calques de la même vidéo, leurs lecteurs mis à `None` pour que la timeline les pilote, et un `TimelineCue` en boucle en `compo.mainAnimation`.
+
+- `_, bloc = timeline.createBlock(calque)`, puis `bloc.footage.position.automateTransport.set(True)`, ses `in` / `out` (secondes du média), `bloc.position.set(t)` et `bloc.length.set(d)`.
+- Fondu : `bloc.footage.intensity.fadeOut.enabled.set(True)`, `.value.length.set(secondes)`.
+- `timeline.parameters.speed` change la vitesse de toute la boucle.
+- Les blocs posés, remplacer la timeline par son clone (voir les pistes fragiles plus haut), puis `transport.play.trig()` dans un appel suivant.
+- `timeline.elementTracks` est une map : `for cle in pistes: pistes[cle].blocks`.
+
 ## Le pont MCP (rappel)
 
 Smode ne propose pas d'API officielle pour un pilotage externe. Le seul chemin est un pont
