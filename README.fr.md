@@ -1999,6 +1999,11 @@ pas seulement le script lui-même.
 
 ### Sous-processus et fils depuis un Script — confirmé R15 (01/10/2026)
 
+- **Une boîte de fichier lancée par un sous-processus d'un Script s'ouvre derrière toutes les fenêtres** (R15, 01/01/2027) : les boutons
+  semblent ne rien faire, et chaque clic ajoute une boîte cachée. Donner à la boîte une fenêtre propriétaire `TopMost` invisible et la
+  mettre au premier plan en s'attachant au fil de la fenêtre active (`AttachThreadInput`, puis `SetForegroundWindow`) ; une seule boîte
+  à la fois.
+
 - **Ne jamais faire attendre le fil principal** un sous-processus qui interroge l'interface Smode
   (UI Automation) : pendant l'attente, Smode ne répond plus à UIA (`0 elements`, ou `FindAll`
   « Unrecognized error »). `subprocess.run` direct et fil séparé + `join()` échouent tous deux ;

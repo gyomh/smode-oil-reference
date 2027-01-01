@@ -2227,6 +2227,10 @@ script itself.
 
 ### Subprocesses and threads from a Script — confirmed R15 (01/10/2026)
 
+- **A file dialog started by a Script's subprocess opens behind every window** (R15, 01/01/2027): the buttons seem to do nothing, and
+  each click adds a hidden dialog. Give the dialog an invisible `TopMost` owner form and bring that form to the foreground by
+  attaching to the foreground window's thread (`AttachThreadInput`, then `SetForegroundWindow`); allow one dialog at a time.
+
 - **Never make the main thread wait** for a subprocess that queries the Smode interface (UI
   Automation): while waiting, Smode no longer answers UIA (`0 elements`, or `FindAll`
   "Unrecognized error"). Direct `subprocess.run` and a separate thread + `join()` both fail; a
